@@ -24,7 +24,7 @@ Any login and password signs in. Design behaviour on the sign-in screen:
 |---|---|
 | password `wrong` or empty | "Wrong login or password", tries left |
 | login `mchen` | the account is locked after 5 wrong passwords |
-| login `dnovak` | first sign-in with a temporary password - set your own |
+| login `iduarte` | first sign-in with a temporary password - set your own |
 
 ## Screens
 

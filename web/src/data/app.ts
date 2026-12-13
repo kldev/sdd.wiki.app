@@ -11,7 +11,7 @@ export const users: User[] = [
   { id: 4, name: 'Lena Fischer', initials: 'LF', login: 'lfischer', email: 'lena@acme-dev.example', role: 'Member', status: 'Active', lastSignIn: '2026-12-14T07:55', createdAt: '2025-06-02' },
   { id: 5, name: 'Sam Okafor', initials: 'SO', login: 'sokafor', email: 'sam@acme-dev.example', role: 'Member', status: 'Active', lastSignIn: '2026-12-12T15:10', createdAt: '2025-09-15' },
   { id: 6, name: 'Mei Chen', initials: 'MC', login: 'mchen', email: 'mei@acme-dev.example', role: 'Member', status: 'Locked', lastSignIn: '2026-12-09T11:30', failedAttempts: 5, createdAt: '2026-02-01' },
-  { id: 7, name: 'Daniel Novak', initials: 'DN', login: 'dnovak', email: 'daniel@acme-dev.example', role: 'Member', status: 'Invited', createdAt: '2026-12-12' },
+  { id: 7, name: 'Ines Duarte', initials: 'ID', login: 'iduarte', email: 'ines@acme-dev.example', role: 'Member', status: 'Invited', createdAt: '2026-12-12' },
   { id: 8, name: 'Grace Hill', initials: 'GH', login: 'ghill', email: 'grace.hill@greenbasket.example', role: 'Member', status: 'Active', lastSignIn: '2026-12-11T13:05', createdAt: '2026-11-10' },
   { id: 9, name: 'Ola Berg', initials: 'OB', login: 'oberg', email: 'ola@acme-dev.example', role: 'Member', status: 'Disabled', lastSignIn: '2026-08-30T16:45', createdAt: '2025-04-20' },
 ]
@@ -97,7 +97,7 @@ export const audit: AuditEntry[] = [
   { id: 24, at: '2026-12-14T07:55', userId: 4, kind: 'sign-in', what: 'Signed in', ip: '192.0.2.18' },
   { id: 23, at: '2026-12-14T02:06', kind: 'backup', what: 'Scheduled backup succeeded (1.4 GB, 2 418 files)', ip: 'server' },
   { id: 22, at: '2026-12-13T17:20', userId: 3, kind: 'edit', what: 'Saved hb/spring/boot-4-migration.md (v7)', ip: '192.0.2.33' },
-  { id: 21, at: '2026-12-12T15:40', userId: 1, kind: 'user', what: 'Created account dnovak with a temporary password', ip: '198.51.100.7' },
+  { id: 21, at: '2026-12-12T15:40', userId: 1, kind: 'user', what: 'Created account iduarte with a temporary password', ip: '198.51.100.7' },
   { id: 20, at: '2026-12-12T02:01', kind: 'backup', what: 'Scheduled backup failed: AccessDenied on PutObject', ip: 'server' },
   { id: 19, at: '2026-12-11T13:05', userId: 8, kind: 'sign-in', what: 'Signed in', ip: '203.0.113.150' },
   { id: 18, at: '2026-12-10T16:20', userId: 5, kind: 'upload', what: 'Uploaded folder notes/ to ord (14 files, 2 replaced)', ip: '192.0.2.52' },
