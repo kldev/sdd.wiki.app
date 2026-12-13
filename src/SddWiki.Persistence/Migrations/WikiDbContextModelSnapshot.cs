@@ -17,7 +17,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213183703_Oidc";
+    public override string LastMigrationId => "20261213185650_Spaces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -360,6 +360,99 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("users", "wiki");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ArchivedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("archived_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by_id");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(6)
+                    .HasColumnType("character varying(6)")
+                    .HasColumnName("key");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("visibility");
+
+                b.HasKey("Id")
+                    .HasName("pk_spaces");
+
+                b.HasIndex("CreatedById")
+                    .HasDatabaseName("ix_spaces_created_by_id");
+
+                b.HasIndex("Key")
+                    .IsUnique()
+                    .HasDatabaseName("ix_spaces_key");
+
+                b.ToTable("spaces", "wiki", t =>
+                    {
+                        t.HasCheckConstraint("ck_spaces_key", "key ~ '^[A-Z0-9]{2,6}$'");
+                    });
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Spaces.SpaceMember", b =>
+            {
+                b.Property<Guid>("SpaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("space_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("added_at");
+
+                b.Property<Guid>("AddedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("added_by_id");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("role");
+
+                b.HasKey("SpaceId", "UserId")
+                    .HasName("pk_space_members");
+
+                b.HasIndex("AddedById")
+                    .HasDatabaseName("ix_space_members_added_by_id");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_space_members_user_id");
+
+                b.ToTable("space_members", "wiki");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Accounts.AccountLinkRequest", b =>
             {
                 b.HasOne("SddWiki.Domain.Accounts.User", null)
@@ -396,9 +489,48 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_sessions_user_id");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_spaces_created_by_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Spaces.SpaceMember", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("AddedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_space_members_added_by_id");
+
+                b.HasOne("SddWiki.Domain.Spaces.Space", null)
+                    .WithMany("Members")
+                    .HasForeignKey("SpaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_space_members_space_id");
+
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_space_members_user_id");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Accounts.User", b =>
             {
                 b.Navigation("ExternalIdentities");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
+            {
+                b.Navigation("Members");
             });
 #pragma warning restore 612, 618
     }

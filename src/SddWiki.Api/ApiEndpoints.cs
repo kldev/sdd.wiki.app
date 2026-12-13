@@ -52,6 +52,23 @@ public static class ApiEndpoints
         public static string LinkRequestActionOf(Guid requestId, string action) => $"{LinkRequests}/{requestId}/{action}";
     }
 
+    /// <summary>Spaces: top-level folders with members and visibility. The key in paths is lower-case (ord).</summary>
+    public static class Spaces
+    {
+        public const string List = Prefix + "/spaces";
+        public const string Create = Prefix + "/spaces";
+        public const string ByKey = Prefix + "/spaces/{spaceKey}";
+        public const string Archive = ByKey + "/archive";
+        public const string Restore = ByKey + "/restore";
+        public const string MemberById = ByKey + "/members/{userId:guid}";
+
+        public static string Of(string key) => $"{List}/{key.ToLowerInvariant()}";
+
+        public static string ActionOf(string key, string action) => $"{Of(key)}/{action}";
+
+        public static string MemberOf(string key, Guid userId) => $"{Of(key)}/members/{userId}";
+    }
+
     /// <summary>Instance settings for an admin or the owner.</summary>
     public static class Settings
     {
