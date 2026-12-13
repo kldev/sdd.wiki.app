@@ -4,13 +4,23 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
-import { me } from '@/data/app'
 import { NotificationsDrawer } from './NotificationsDrawer'
 import { SearchDialog } from './SearchDialog'
 import type { Section } from './sections'
+import { useMe, useSignOutNow } from './useSession'
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')
 
 /** Top bar: menu toggle, where you are, search (Ctrl+K), notifications and the signed-in person. */
 export function AppToolbar({ section }: { section: Section }) {
+  const me = useMe()
+  const signOut = useSignOutNow()
   const [search, setSearch] = useState(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -42,10 +52,10 @@ export function AppToolbar({ section }: { section: Section }) {
         <DropdownMenu>
           <DropdownMenuTrigger aria-label="Account" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
             <Avatar className="size-8">
-              <AvatarFallback className="bg-primary text-xs text-primary-foreground">{me.initials}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-xs text-primary-foreground">{initialsOf(me.fullName || me.login)}</AvatarFallback>
             </Avatar>
             <span className="hidden leading-tight md:block">
-              <span className="block text-sm font-medium">{me.name}</span>
+              <span className="block text-sm font-medium">{me.fullName}</span>
               <span className="block text-xs text-muted-foreground">{me.role}</span>
             </span>
           </DropdownMenuTrigger>
@@ -60,7 +70,7 @@ export function AppToolbar({ section }: { section: Section }) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<a href="#/login" />}>
+            <DropdownMenuItem onClick={signOut}>
               <LogOutIcon /> Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

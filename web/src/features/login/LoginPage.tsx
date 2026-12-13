@@ -1,13 +1,30 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon, NotebookPenIcon, TriangleAlertIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Field } from '@/components/common/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { users } from '@/data/app'
+import { getGetMeQueryKey, useGetSignInOptions, useSetFirstPassword, useSignIn } from '@/api/endpoints/account/account'
+import type { Profile } from '@/api/models'
+import type { ApiError } from '@/api/mutator'
 
-type Step = 'sign-in' | 'new-password'
+/** What the server's refusal codes mean for the person at the sign-in screen. */
+const signInMessages: Record<string, { title: string; text: string; locked?: boolean }> = {
+  'auth.wrong_credentials': { title: 'Wrong login or password.', text: 'After five wrong passwords the account is locked.' },
+  'auth.account_locked': { title: 'This account is locked', text: 'after five wrong passwords. Ask an admin to unlock it - there is no self-service reset.', locked: true },
+  'auth.account_disabled': { title: 'This account is disabled.', text: 'Ask an admin if you should still have access.', locked: true },
+  'auth.temporary_password_expired': { title: 'Your temporary password has expired.', text: 'Ask an admin for a new one.' },
+  'auth.oidc_link_pending': { title: 'Your sign-in waits for an admin.', text: 'An account with your e-mail exists; an admin has to link it. Until then, sign in with your password.' },
+  'auth.oidc_not_allowed': { title: 'Your organization cannot sign in here.', text: 'Ask an admin to allow your domain.' },
+  'auth.oidc_no_account': { title: 'You do not have an account yet.', text: 'Ask an admin to create one.' },
+  'auth.oidc_email_missing': { title: 'The provider did not send your e-mail.', text: 'Ask an admin to check the sign-in settings.' },
+  'auth.oidc_disabled': { title: 'Sign-in with the provider is turned off.', text: 'Use your login and password.' },
+  'auth.oidc_failed': { title: 'Sign-in with the provider did not work.', text: 'Try again, or use your login and password.' },
+}
+
+const messageFor = (code?: string) => signInMessages[code ?? ''] ?? { title: 'Sign-in did not work.', text: 'Try again in a moment.' }
 
 /** Password rules shown while typing - the same rules the server checks. */
 const rules = [
@@ -29,30 +46,36 @@ function PasswordInput({ id, value, onChange, autoComplete }: { id: string; valu
 }
 
 /**
- * Sign in with login and password. Design behaviour: login "mchen" is locked, password "wrong" fails,
- * login "dnovak" signs in with a temporary password and must set a new one; anything else opens Home.
+ * Sign in with login and password (or with the organization's provider when an admin turned it on). A person with a
+ * temporary password lands on "Set your password" before anything else; a refused provider sign-in comes back here
+ * as /sign-in?error=code.
  */
-export function LoginPage() {
-  const [step, setStep] = useState<Step>('sign-in')
+export function LoginPage({ profile }: { profile: Profile | null }) {
+  const client = useQueryClient()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
-  const [error, setError] = useState<{ kind: 'wrong' | 'locked'; left?: number } | null>(null)
-  const [busy, setBusy] = useState(false)
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
+  const [providerError] = useState(() => new URLSearchParams(window.location.search).get('error'))
+
+  const options = useGetSignInOptions()
+  const signIn = useSignIn({ mutation: { onSuccess: (me) => client.setQueryData(getGetMeQueryKey(), me) } })
+  const firstPassword = useSetFirstPassword({ mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getGetMeQueryKey() }) } })
+
+  const step = profile?.mustChangePassword ? 'new-password' : 'sign-in'
+  const who = profile?.login ?? login
+  const signInError = signIn.error as ApiError | null
+  const error = signInError ? messageFor(signInError.code) : providerError && !signIn.isPending ? messageFor(providerError) : null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const u = users.find((x) => x.login === login.trim().toLowerCase())
-    if (u?.status === 'Locked') return setError({ kind: 'locked' })
-    if (!login || !password || password === 'wrong') return setError({ kind: 'wrong', left: 2 })
-    setError(null)
-    if (u?.status === 'Invited') return setStep('new-password')
-    setBusy(true)
-    setTimeout(() => (window.location.hash = '#/home'), 400)
+    if (!login.trim() || !password) return
+    window.history.replaceState(null, '', '/' + window.location.hash)
+    signIn.mutate({ data: { login: login.trim(), password, keepSignedIn: remember } })
   }
-  const nextOk = rules.every((r) => r.ok(next, login)) && next === repeat
+  const nextOk = rules.every((r) => r.ok(next, who)) && next === repeat
+  const serverRules = (firstPassword.error as ApiError | null)?.problems ?? []
 
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
@@ -100,17 +123,9 @@ export function LoginPage() {
               </div>
               {error && (
                 <div role="alert" className={cn('flex gap-2.5 rounded-md border p-3 text-sm', 'border-deduction/35 bg-deduction/[0.07]')}>
-                  {error.kind === 'locked' ? <LockIcon className="mt-0.5 size-4 shrink-0 text-deduction" /> : <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-deduction" />}
+                  {error.locked ? <LockIcon className="mt-0.5 size-4 shrink-0 text-deduction" /> : <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-deduction" />}
                   <span>
-                    {error.kind === 'locked' ? (
-                      <>
-                        <span className="font-medium">This account is locked</span> after five wrong passwords. Ask an admin to unlock it - there is no self-service reset.
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-medium">Wrong login or password.</span> {error.left} more tries before the account is locked.
-                      </>
-                    )}
+                    <span className="font-medium">{error.title}</span> {error.text}
                   </span>
                 </div>
               )}
@@ -127,21 +142,31 @@ export function LoginPage() {
                 </span>
                 <Switch checked={remember} onCheckedChange={setRemember} aria-label="Keep me signed in" />
               </label>
-              <Button type="submit" className="h-10 w-full" disabled={busy}>
-                {busy ? 'Signing in…' : 'Sign in'}
+              <Button type="submit" className="h-10 w-full" disabled={signIn.isPending}>
+                {signIn.isPending ? 'Signing in…' : 'Sign in'}
               </Button>
+              {options.data?.externalEnabled && (
+                <>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <Button variant="outline" className="h-10 w-full" render={<a href={`/api/auth/external?returnUrl=${encodeURIComponent('/' + window.location.hash)}`} />}>
+                    {options.data.externalDisplayName ?? 'Sign in with your organization'}
+                  </Button>
+                </>
+              )}
               <p className="text-center text-xs text-muted-foreground">Forgot your password? An admin resets it and gives you a temporary one.</p>
             </form>
           ) : (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (nextOk) window.location.hash = '#/home'
+                if (nextOk) firstPassword.mutate({ data: { newPassword: next } })
               }}
               className="space-y-5"
             >
               <div>
-                <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-primary/70 uppercase">First sign-in · {login}</p>
+                <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-primary/70 uppercase">First sign-in · {who}</p>
                 <h2 className="mt-1 font-heading text-3xl font-semibold tracking-tight">Set your password</h2>
                 <p className="mt-1 text-sm text-muted-foreground">You signed in with a temporary password. Choose your own before you continue.</p>
               </div>
@@ -150,7 +175,7 @@ export function LoginPage() {
               </Field>
               <ul className="space-y-1 text-sm">
                 {rules.map((r) => {
-                  const ok = r.ok(next, login)
+                  const ok = r.ok(next, who)
                   return (
                     <li key={r.label} className={cn('flex items-center gap-2', ok ? 'text-bonus' : 'text-muted-foreground')}>
                       <CheckIcon className={cn('size-3.5', !ok && 'opacity-30')} /> {r.label}
@@ -161,8 +186,13 @@ export function LoginPage() {
               <Field label="Repeat the new password" htmlFor="repeat" error={repeat && repeat !== next ? 'The passwords are different.' : undefined}>
                 <PasswordInput id="repeat" autoComplete="new-password" value={repeat} onChange={setRepeat} />
               </Field>
-              <Button type="submit" className="h-10 w-full" disabled={!nextOk}>
-                Save and continue
+              {serverRules.length > 0 && (
+                <p role="alert" className="text-sm text-deduction">
+                  {serverRules.map((p) => p.detail).join(' ')}
+                </p>
+              )}
+              <Button type="submit" className="h-10 w-full" disabled={!nextOk || firstPassword.isPending}>
+                {firstPassword.isPending ? 'Saving…' : 'Save and continue'}
               </Button>
             </form>
           )}

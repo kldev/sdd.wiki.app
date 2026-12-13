@@ -12,19 +12,22 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
-import { backups, me, spaces, users } from '@/data/app'
-import { specs } from '@/data/sdd'
+import { useGetSpaces } from '@/api/endpoints/spaces/spaces'
+import { useGetUsers } from '@/api/endpoints/users/users'
 import { canSee } from './access'
+import { useMe } from './useSession'
 import { sectionGroups, sections, type SectionId } from './sections'
 
-/** Counters next to menu items: things waiting for someone. */
-const waiting: Partial<Record<SectionId, { n: number; bad?: boolean }>> = {
-  specs: { n: specs.filter((s) => s.phase === 'Requirements').length },
-  users: { n: users.filter((u) => u.status === 'Locked').length, bad: true },
-  backups: { n: backups[0].status === 'Failed' ? 1 : 0, bad: true },
-}
-
 export function AppSidebar({ current }: { current: SectionId }) {
+  const me = useMe()
+  const isAdmin = me.role !== 'Member'
+  const spaces = useGetSpaces({ archived: false })
+  // things waiting for someone: locked accounts wait for an admin
+  const locked = useGetUsers({ status: 'Locked' }, { query: { enabled: isAdmin } })
+  const waiting: Partial<Record<SectionId, { n: number; bad?: boolean }>> = {
+    users: { n: locked.data?.length ?? 0, bad: true },
+  }
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 pt-4 pb-3">
@@ -75,9 +78,8 @@ export function AppSidebar({ current }: { current: SectionId }) {
           <SidebarGroupLabel className="font-mono text-[0.625rem] tracking-[0.16em] text-sidebar-foreground/45 uppercase">Spaces</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {spaces
-                .filter((s) => !s.archived)
-                .map((s) => (
+              {spaces.data?.length === 0 && <p className="px-2 text-xs text-sidebar-foreground/55">No spaces yet{isAdmin ? ' - create one in Spaces and access.' : '.'}</p>}
+              {spaces.data?.map((s) => (
                   <SidebarMenuItem key={s.key}>
                     <SidebarMenuButton render={<a href={`?path=${s.key}#/docs`} />} className="text-sidebar-foreground/75">
                       <span className="grid size-5 place-items-center rounded-sm bg-sidebar-accent font-mono text-[0.5625rem] font-semibold text-signal uppercase">{s.key}</span>
@@ -92,7 +94,7 @@ export function AppSidebar({ current }: { current: SectionId }) {
 
       <SidebarFooter className="border-t border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:hidden">
         <p className="font-mono text-[0.625rem] tracking-[0.14em] text-sidebar-foreground/50 uppercase">open source · MIT</p>
-        <p className="text-sm text-sidebar-accent-foreground">self-hosted · v0.1 design</p>
+        <p className="text-sm text-sidebar-accent-foreground">self-hosted · v0.1</p>
       </SidebarFooter>
     </Sidebar>
   )

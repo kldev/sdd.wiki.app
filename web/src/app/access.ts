@@ -3,7 +3,7 @@ import type { Section } from './sections'
 
 const rank: Record<GlobalRole, number> = { Member: 0, Admin: 1, Owner: 2 }
 
-export const canSee = (u: User, s: Section) => !s.minRole || rank[u.role] >= rank[s.minRole]
+export const canSee = (u: { role: GlobalRole }, s: Section) => !s.minRole || rank[u.role] >= rank[s.minRole]
 
 /** Role of a user in a space; admins and the owner of the instance can always manage a space. */
 export function spaceRole(u: User, space: Space): SpaceRole | undefined {

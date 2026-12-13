@@ -10,7 +10,6 @@ import { AuditPage } from '@/features/audit/AuditPage'
 import { BackupsPage } from '@/features/backups/BackupsPage'
 import { DocsPage } from '@/features/docs/DocsPage'
 import { HomePage } from '@/features/home/HomePage'
-import { LoginPage } from '@/features/login/LoginPage'
 import { SddPage } from '@/features/sdd/SddPage'
 import { SpacesPage } from '@/features/spaces/SpacesPage'
 import { UsersPage } from '@/features/users/UsersPage'
@@ -28,7 +27,6 @@ const pages: Record<SectionId, () => ReactNode> = {
 
 export default function App() {
   const route = useHashSection()
-  if (route === 'login') return <LoginPage />
   const section = sectionOf(route)
 
   return (

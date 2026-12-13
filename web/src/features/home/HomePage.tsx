@@ -1,13 +1,15 @@
 import { ArchiveRestoreIcon, ArrowRightIcon, FileTextIcon, ListChecksIcon, LockIcon, ShieldAlertIcon } from 'lucide-react'
 import { Who } from '@/components/crm/Who'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { backups, me, NOW, spaces, users } from '@/data/app'
+import { useMe } from '@/app/useSession'
+import { backups, NOW, spaces, users } from '@/data/app'
 import { files } from '@/data/files'
 import { specs } from '@/data/sdd'
 import { ago, bytes, dateTime } from '@/lib/format'
 
 /** Start page: what waits for me, what changed, my spaces and whether last night's backup worked. */
 export function HomePage() {
+  const me = useMe()
   const recent = [...files].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 8)
   const lastOk = backups.find((b) => b.status === 'Succeeded')
   const locked = users.filter((u) => u.status === 'Locked')
@@ -23,7 +25,7 @@ export function HomePage() {
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="font-mono text-[0.6875rem] tracking-[0.16em] text-signal uppercase">Monday 14 December</p>
-            <h1 className="mt-2 font-heading text-4xl font-semibold tracking-tight">Good morning, {me.name.split(' ')[0]}</h1>
+            <h1 className="mt-2 font-heading text-4xl font-semibold tracking-tight">Good morning, {(me.fullName || me.login).split(' ')[0]}</h1>
             <p className="mt-2 max-w-2xl text-ink-foreground/75">
               {files.length} pages in {spaces.filter((s) => !s.archived).length} spaces · {specs.length} specs · {waiting.length} things wait for you.
             </p>

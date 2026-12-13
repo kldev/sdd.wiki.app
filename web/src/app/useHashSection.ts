@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { sections, type SectionId } from './sections'
 
-export type Route = SectionId | 'login'
+export type Route = SectionId
 
 const read = (): Route => {
   const id = window.location.hash.replace(/^#\/?/, '')
-  if (id === 'login') return 'login'
   return sections.some((s) => s.id === id) ? (id as SectionId) : 'home'
 }
 
