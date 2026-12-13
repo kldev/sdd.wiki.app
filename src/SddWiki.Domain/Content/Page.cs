@@ -108,6 +108,9 @@ public sealed class Page
     public string? Summary { get; private set; }
     public List<string> Tags { get; private set; } = [];
     public int CurrentVersion { get; private set; }
+
+    /// <summary>The text of the newest version (also in its PageVersion): read and searched without a join.</summary>
+    public string Content { get; private set; } = "";
     public int Size { get; private set; }
     public DateTimeOffset CreatedAt { get; private init; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -210,6 +213,7 @@ public sealed class Page
         Summary = front.Summary;
         Tags = [.. front.Tags];
         Size = Encoding.UTF8.GetByteCount(content);
+        Content = content;
         CurrentVersion++;
         UpdatedAt = edit.Now;
         UpdatedById = edit.AuthorId;

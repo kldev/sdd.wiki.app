@@ -54,9 +54,6 @@ internal static class PageViews
             return SpaceAccess.Require(space, me, needed).Map(role => new PageAccess(page, space, me, role));
         }
 
-        public async Task<string> CurrentContentAsync(Page page, CancellationToken ct) =>
-            await db.PageVersions.Where(v => v.PageId == page.Id && v.Number == page.CurrentVersion).Select(v => v.Content).SingleAsync(ct);
-
         /// <summary>True when a live page or an empty folder already uses the path (case does not matter).</summary>
         public Task<bool> PagePathTakenAsync(Guid spaceId, string path, Guid? except, CancellationToken ct)
         {
@@ -81,7 +78,6 @@ internal static class PageViews
         public async Task<PageDetail> PageDetailAsync(PageAccess access, CancellationToken ct)
         {
             var (page, space, me, role) = access;
-            var content = await db.CurrentContentAsync(page, ct);
             var author = await db.Users.AsNoTracking().SingleAsync(u => u.Id == page.UpdatedById, ct);
             return new PageDetail(
                 page.Id,
@@ -94,7 +90,7 @@ internal static class PageViews
                 page.Size,
                 page.UpdatedAt,
                 new PersonRef(author.Id, author.Login, author.FullName),
-                content,
+                page.Content,
                 role,
                 await db.LinkedFromAsync(space.Key, page, me, ct),
                 await db.BrokenLinksAsync(page, me, ct)

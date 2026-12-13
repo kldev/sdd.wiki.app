@@ -119,6 +119,16 @@ public static class ApiEndpoints
         public static string DownloadOf(Guid pageId) => $"{Of(pageId)}/download";
     }
 
+    public static class Search
+    {
+        public const string Pages = Prefix + "/search";
+
+        public static string For(string q, string? space = null, int? limit = null) =>
+            $"{Pages}?q={Uri.EscapeDataString(q)}"
+            + (space is null ? "" : $"&space={Uri.EscapeDataString(space)}")
+            + (limit is null ? "" : $"&limit={limit}");
+    }
+
     /// <summary>Instance settings for an admin or the owner.</summary>
     public static class Settings
     {

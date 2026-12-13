@@ -28,7 +28,7 @@ public sealed class PageTests
     {
         var (page, version) = NewPage();
 
-        Assert.Equal(("SPEC-07 Design", 1, 1), (page.Title, page.CurrentVersion, version.Number));
+        Assert.Equal(("SPEC-07 Design", 1, 1, Design), (page.Title, page.CurrentVersion, version.Number, page.Content));
         Assert.Equal(["spec", "courier"], page.Tags);
         Assert.Equal(
             [
@@ -141,4 +141,19 @@ public sealed class PageTests
             diff.Select(l => (l.Kind, l.Text))
         );
     }
+}
+
+public sealed class SearchQueryTests
+{
+    [Theory]
+    [InlineData("cour rout", "cour:* & rout:*")]
+    [InlineData("  R3: 'order' & | ! (x)", "r3:* & order:* & x:*")]
+    [InlineData("Żółw żółw", "żółw:*")]
+    public void Words_become_prefixes_that_must_all_match(string typed, string query) => Assert.Equal(query, SearchQuery.Parse(typed).Ok());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a")]
+    [InlineData("&|!")]
+    public void Too_little_to_search_is_refused(string typed) => SearchQuery.Parse(typed).Failure().Is<InvalidData>();
 }

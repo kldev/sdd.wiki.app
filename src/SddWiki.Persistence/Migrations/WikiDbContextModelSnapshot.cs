@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 using SddWiki.Persistence;
 
 #nullable disable
@@ -17,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213190545_Pages";
+    public override string LastMigrationId => "20261213192550_Search";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -402,6 +403,11 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -426,6 +432,12 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
                     .HasColumnName("path_key");
+
+                b.Property<NpgsqlTsVector>("SearchVector")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("tsvector")
+                    .HasColumnName("search_vector")
+                    .HasComputedColumnSql("setweight(to_tsvector('simple', title), 'A')\n|| setweight(to_tsvector('simple', translate(path, '/-_.', '    ')), 'B')\n|| setweight(to_tsvector('simple', coalesce(summary, '')), 'B')\n|| setweight(to_tsvector('simple', left(content, 200000)), 'C')", true);
 
                 b.Property<int>("Size")
                     .HasColumnType("integer")
@@ -461,6 +473,11 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_pages");
+
+                var index = b.HasIndex("SearchVector")
+                    .HasDatabaseName("ix_pages_search_vector");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "GIN");
 
                 b.HasIndex("UpdatedById")
                     .HasDatabaseName("ix_pages_updated_by_id");

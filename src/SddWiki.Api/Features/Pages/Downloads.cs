@@ -35,8 +35,11 @@ public static class Downloads
         var found = await db.PageForAsync(pageId, me.UserId, SpaceRole.Reader, ct);
         if (!found.TryGet(out var access, out var failure))
             return ProblemResult.From(failure);
-        var content = await db.CurrentContentAsync(access.Page, ct);
-        return TypedResults.File(Encoding.UTF8.GetBytes(content), "text/markdown; charset=utf-8", ContentPath.FileName(access.Page.Path));
+        return TypedResults.File(
+            Encoding.UTF8.GetBytes(access.Page.Content),
+            "text/markdown; charset=utf-8",
+            ContentPath.FileName(access.Page.Path)
+        );
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemResult>> Folder(
@@ -56,14 +59,12 @@ public static class Downloads
 
         var spaceId = access.Space.Id;
         var prefix = path.Length == 0 ? "" : ContentPath.Key(path) + "/";
-        var pages = await (
-            from page in db.Pages.AsNoTracking()
-            join version in db.PageVersions.AsNoTracking()
-                on new { PageId = page.Id, Number = page.CurrentVersion } equals new { version.PageId, version.Number }
-            where page.SpaceId == spaceId && page.DeletedAt == null && page.PathKey.StartsWith(prefix)
-            orderby page.Path
-            select new { page.Path, version.Content }
-        ).ToListAsync(ct);
+        var pages = await db
+            .Pages.AsNoTracking()
+            .Where(p => p.SpaceId == spaceId && p.DeletedAt == null && p.PathKey.StartsWith(prefix))
+            .OrderBy(p => p.Path)
+            .Select(p => new { p.Path, p.Content })
+            .ToListAsync(ct);
         if (path.Length > 0 && pages.Count == 0)
             return ProblemResult.From(Fail.NotFound(new Problem("folder.not_found", null, $"There are no pages in {path}.")));
 

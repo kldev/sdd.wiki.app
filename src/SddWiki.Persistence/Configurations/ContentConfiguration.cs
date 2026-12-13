@@ -1,13 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 using SddWiki.Domain.Accounts;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 
 namespace SddWiki.Persistence.Configurations;
 
-internal sealed class PageConfiguration : IEntityTypeConfiguration<Page>
+public sealed class PageConfiguration : IEntityTypeConfiguration<Page>
 {
+    /// <summary>The shadow column with the page's text-search document (not part of the domain).</summary>
+    public const string SearchVector = "SearchVector";
+
     public void Configure(EntityTypeBuilder<Page> builder)
     {
         builder.ToTable("pages");
@@ -20,6 +24,22 @@ internal sealed class PageConfiguration : IEntityTypeConfiguration<Page>
         builder.Property(p => p.Title).HasMaxLength(FrontMatter.TitleMaxLength);
         builder.Property(p => p.Summary).HasMaxLength(FrontMatter.SummaryMaxLength);
         builder.Property(p => p.Tags).HasColumnType("text[]");
+        // search: computed by PostgreSQL from the columns (no trigger, no code in SQL). "simple" keeps words as written,
+        // so Polish and English both work, without stemming. Weights: title A, path and summary B, text C. The text is
+        // cut to 200 000 characters, because a tsvector holds at most 1 MB.
+        builder
+            .Property<NpgsqlTsVector>(SearchVector)
+            .HasColumnName("search_vector")
+            .HasComputedColumnSql(
+                """
+                setweight(to_tsvector('simple', title), 'A')
+                || setweight(to_tsvector('simple', translate(path, '/-_.', '    ')), 'B')
+                || setweight(to_tsvector('simple', coalesce(summary, '')), 'B')
+                || setweight(to_tsvector('simple', left(content, 200000)), 'C')
+                """,
+                stored: true
+            );
+        builder.HasIndex(SearchVector).HasMethod("GIN");
         // two saves on the same version: the second UPDATE finds nothing and becomes page.version_conflict
         builder.Property(p => p.CurrentVersion).IsConcurrencyToken();
         builder.HasOne<Space>().WithMany().HasForeignKey(p => p.SpaceId).OnDelete(DeleteBehavior.Cascade);

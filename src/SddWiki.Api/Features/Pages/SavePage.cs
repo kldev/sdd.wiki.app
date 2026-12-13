@@ -41,9 +41,8 @@ public static class SavePage
                 return failure;
 
             var page = found.Page;
-            var current = await db.CurrentContentAsync(page, cancellationToken);
             var edit = new PageEdit(command.Edit.Content, command.Edit.Note, command.AuthorId, clock.GetUtcNow());
-            var saved = page.Save(command.Edit.BaseVersion, current, found.Space.Key, edit);
+            var saved = page.Save(command.Edit.BaseVersion, page.Content, found.Space.Key, edit);
             if (!saved.TryGet(out var outcome, out failure))
                 return failure;
             if (outcome.NewVersion is null)

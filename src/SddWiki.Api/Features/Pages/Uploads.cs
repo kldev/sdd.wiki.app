@@ -180,8 +180,7 @@ public static class Uploads
                         break;
                     case UploadDecision.Replace:
                         var page = await db.Pages.Include(p => p.Links).SingleAsync(p => p.Id == item.ExistingPageId, cancellationToken);
-                        var current = await db.CurrentContentAsync(page, cancellationToken);
-                        if (!page.Save(page.CurrentVersion, current, space.Key, edit).TryGet(out var outcome, out failure))
+                        if (!page.Save(page.CurrentVersion, page.Content, space.Key, edit).TryGet(out var outcome, out failure))
                             return failure;
                         if (outcome.NewVersion is { } version)
                             db.PageVersions.Add(version);
