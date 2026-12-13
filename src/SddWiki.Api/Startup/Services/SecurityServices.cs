@@ -63,7 +63,13 @@ public static class SecurityServices
                         .RequireAssertion(context => !context.User.HasClaim(c => c.Type == SessionCookie.MustChangePasswordClaim))
                         .Build()
                 )
-                .AddPolicy(WikiPolicies.SignedIn, policy => policy.RequireAuthenticatedUser());
+                .AddPolicy(WikiPolicies.SignedIn, policy => policy.RequireAuthenticatedUser())
+                .AddPolicy(WikiPolicies.Admin, policy =>
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context => !context.User.HasClaim(c => c.Type == SessionCookie.MustChangePasswordClaim))
+                        .RequireRole(nameof(GlobalRole.Owner), nameof(GlobalRole.Admin))
+                );
         }
     }
 }

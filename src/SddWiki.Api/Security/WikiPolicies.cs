@@ -8,4 +8,7 @@ namespace SddWiki.Api.Security;
 public static class WikiPolicies
 {
     public const string SignedIn = "signed-in";
+
+    /// <summary>Owner or Admin (and an own password set): managing accounts, sign-in settings, backups.</summary>
+    public const string Admin = "admin";
 }

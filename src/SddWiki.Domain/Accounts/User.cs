@@ -148,6 +148,68 @@ public sealed class User
             Status = PasswordChangedAt is null ? UserStatus.Invited : UserStatus.Active;
     }
 
+    /// <summary>Name and e-mail, changed by an admin (and later by the person, for the e-mail).</summary>
+    public Result<Done> UpdateDetails(string? fullName, string? email)
+    {
+        var trimmedName = (fullName ?? "").Trim();
+        var trimmedEmail = (email ?? "").Trim();
+        Problem?[] checks = [AccountRules.CheckFullName(trimmedName), AccountRules.CheckEmail(trimmedEmail)];
+        var problems = checks.OfType<Problem>().ToList();
+        if (problems.Count > 0)
+            return Fail.Invalid(problems);
+        FullName = trimmedName;
+        Email = trimmedEmail;
+        return Done.Value;
+    }
+
+    /// <summary>Back from Locked after too many wrong passwords; the counter starts again.</summary>
+    public Result<Done> Unlock()
+    {
+        if (Status != UserStatus.Locked)
+            return Fail.Conflict(new Problem("user.not_locked", null, "The account is not locked."));
+        FailedAttempts = 0;
+        LockedAt = null;
+        Status = PasswordChangedAt is null && AuthSource == AuthSource.Local ? UserStatus.Invited : UserStatus.Active;
+        return Done.Value;
+    }
+
+    /// <summary>A new temporary password from an admin; not for accounts that sign in through OIDC.</summary>
+    public Result<Done> ResetPassword(string temporaryPassword, IPasswordHasher hasher, DateTimeOffset now)
+    {
+        if (AuthSource != AuthSource.Local)
+            return Fail.Conflict(new Problem("user.no_password", null, "This account signs in with Microsoft and has no password."));
+        if (Status == UserStatus.Disabled)
+            return Fail.Conflict(new Problem("user.disabled", null, "Enable the account first."));
+        IssueTemporaryPassword(temporaryPassword, hasher, now);
+        return Done.Value;
+    }
+
+    /// <summary>The account can no longer sign in; its sessions end (the caller ends them), history stays.</summary>
+    public Result<Done> Disable()
+    {
+        if (Status == UserStatus.Disabled)
+            return Fail.Conflict(new Problem("user.already_disabled", null, "The account is already disabled."));
+        Status = UserStatus.Disabled;
+        return Done.Value;
+    }
+
+    public Result<Done> Enable()
+    {
+        if (Status != UserStatus.Disabled)
+            return Fail.Conflict(new Problem("user.not_disabled", null, "The account is not disabled."));
+        FailedAttempts = 0;
+        LockedAt = null;
+        Status = MustChangePassword ? UserStatus.Invited : UserStatus.Active;
+        return Done.Value;
+    }
+
+    /// <summary>Role change; the rules of who may do it are in <see cref="UserAdministration"/>.</summary>
+    internal Result<Done> SetRole(GlobalRole role)
+    {
+        Role = role;
+        return Done.Value;
+    }
+
     private void SetTemporaryPassword(string temporaryPassword, IPasswordHasher hasher, DateTimeOffset now)
     {
         PasswordHash = hasher.Hash(temporaryPassword);

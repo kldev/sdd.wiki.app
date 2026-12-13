@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain.Accounts;
@@ -26,14 +27,18 @@ public static class SessionValidation
         var ct = context.HttpContext.RequestAborted;
 
         var session = await db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId, ct);
-        var status = session is null
+        var account = session is null
             ? null
-            : await db.Users.Where(u => u.Id == session.UserId).Select(u => (UserStatus?)u.Status).FirstOrDefaultAsync(ct);
-        if (session is null || !session.IsActive(now) || status is null or UserStatus.Locked or UserStatus.Disabled)
+            : await db.Users.Where(u => u.Id == session.UserId).Select(u => new { u.Status, u.Role }).FirstOrDefaultAsync(ct);
+        if (session is null || !session.IsActive(now) || account is null || account.Status is UserStatus.Locked or UserStatus.Disabled)
         {
             await RejectAsync(context);
             return;
         }
+
+        // the role is read on every request, never kept in the cookie: a role change works at once
+        if (principal.Identity is ClaimsIdentity identity)
+            identity.AddClaim(new Claim(ClaimTypes.Role, account.Role.ToString()));
 
         if (session.Touch(now))
             await db.SaveChangesAsync(ct);

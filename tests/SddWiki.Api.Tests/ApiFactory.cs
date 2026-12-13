@@ -53,7 +53,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// An account straight in the database, with a fresh login: own password (Active), or only a temporary one (Invited)
     /// when <paramref name="temporaryOnly"/>.
     /// </summary>
-    public async Task<string> CreateUserAsync(string password, bool temporaryOnly = false, GlobalRole role = GlobalRole.Member)
+    public Task<string> CreateUserAsync(string password, bool temporaryOnly = false, GlobalRole role = GlobalRole.Member) =>
+        CreateUserAsync(ConnectionString, password, temporaryOnly, role);
+
+    /// <summary>The same in another database (see <see cref="CreateFreshInstanceAsync"/>).</summary>
+    public static async Task<string> CreateUserAsync(
+        string connectionString,
+        string password,
+        bool temporaryOnly = false,
+        GlobalRole role = GlobalRole.Member
+    )
     {
         var login = "t" + Guid.NewGuid().ToString("N")[..12];
         var hasher = new BcryptPasswordHasher();
@@ -69,17 +78,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 throw new InvalidOperationException("Test password refused.");
         }
 
-        await using var db = CreateDbContext();
+        await using var db = CreateDbContext(connectionString);
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return login;
     }
 
-    private WikiDbContext CreateDbContext()
+    private static WikiDbContext CreateDbContext(string connectionString)
     {
         var options = new DbContextOptionsBuilder<WikiDbContext>();
-        options.UseWikiDatabase(ConnectionString);
+        options.UseWikiDatabase(connectionString);
         return new WikiDbContext(options.Options);
+    }
+
+    /// <summary>
+    /// A second app instance on its own migrated, empty database - for tests that need the one owner of an instance
+    /// (the shared database can hold only one).
+    /// </summary>
+    public async Task<(WebApplicationFactory<Program> App, string ConnectionString)> CreateFreshInstanceAsync()
+    {
+        var connectionString = await CreateEmptyDatabaseAsync();
+        await using (var db = CreateDbContext(connectionString))
+            await db.Database.MigrateAsync();
+        return (WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Wiki", connectionString)), connectionString);
     }
 
     public async ValueTask InitializeAsync()
@@ -87,7 +108,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _postgres.StartAsync();
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), IndexHtml);
 
-        await using var db = CreateDbContext();
+        await using var db = CreateDbContext(ConnectionString);
         await db.Database.MigrateAsync();
     }
 

@@ -26,6 +26,24 @@ public static class ApiEndpoints
         public static string SessionOf(Guid sessionId) => $"{Sessions}/{sessionId}";
     }
 
+    /// <summary>Accounts managed by an admin or the owner.</summary>
+    public static class Users
+    {
+        public const string List = Prefix + "/users";
+        public const string Create = Prefix + "/users";
+        public const string ById = Prefix + "/users/{userId:guid}";
+        public const string Role = ById + "/role";
+        public const string Unlock = ById + "/unlock";
+        public const string ResetPassword = ById + "/reset-password";
+        public const string Disable = ById + "/disable";
+        public const string Enable = ById + "/enable";
+        public const string TransferOwnership = ById + "/transfer-ownership";
+
+        public static string Of(Guid userId) => $"{List}/{userId}";
+
+        public static string ActionOf(Guid userId, string action) => $"{Of(userId)}/{action}";
+    }
+
     public static class Health
     {
         public const string Live = "/health/live";
