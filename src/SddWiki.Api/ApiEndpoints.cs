@@ -61,12 +61,49 @@ public static class ApiEndpoints
         public const string Archive = ByKey + "/archive";
         public const string Restore = ByKey + "/restore";
         public const string MemberById = ByKey + "/members/{userId:guid}";
+        public const string Tree = ByKey + "/tree";
+        public const string Pages = ByKey + "/pages";
+        public const string PageByPath = ByKey + "/page";
+        public const string Folders = ByKey + "/folders";
 
         public static string Of(string key) => $"{List}/{key.ToLowerInvariant()}";
 
         public static string ActionOf(string key, string action) => $"{Of(key)}/{action}";
 
         public static string MemberOf(string key, Guid userId) => $"{Of(key)}/members/{userId}";
+
+        public static string TreeOf(string key) => $"{Of(key)}/tree";
+
+        public static string PagesOf(string key) => $"{Of(key)}/pages";
+
+        public static string PageOf(string key, string path) => $"{Of(key)}/page?path={Uri.EscapeDataString(path)}";
+
+        public static string FoldersOf(string key) => $"{Of(key)}/folders";
+
+        public static string FolderOf(string key, string path) => $"{FoldersOf(key)}?path={Uri.EscapeDataString(path)}";
+    }
+
+    /// <summary>A page by its id (the id stays when the page moves).</summary>
+    public static class Pages
+    {
+        public const string ById = Prefix + "/pages/{pageId:guid}";
+        public const string Versions = ById + "/versions";
+        public const string Version = Versions + "/{number:int}";
+        public const string Restore = Version + "/restore";
+        public const string Diff = ById + "/diff";
+        public const string Move = ById + "/move";
+
+        public static string Of(Guid pageId) => $"{Prefix}/pages/{pageId}";
+
+        public static string VersionsOf(Guid pageId) => $"{Of(pageId)}/versions";
+
+        public static string VersionOf(Guid pageId, int number) => $"{VersionsOf(pageId)}/{number}";
+
+        public static string RestoreOf(Guid pageId, int number) => $"{VersionOf(pageId, number)}/restore";
+
+        public static string DiffOf(Guid pageId, int from, int to) => $"{Of(pageId)}/diff?from={from}&to={to}";
+
+        public static string MoveOf(Guid pageId) => $"{Of(pageId)}/move";
     }
 
     /// <summary>Instance settings for an admin or the owner.</summary>

@@ -17,7 +17,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213185650_Spaces";
+    public override string LastMigrationId => "20261213190545_Pages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -360,6 +360,198 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("users", "wiki");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Path")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("path");
+
+                b.Property<string>("PathKey")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("path_key");
+
+                b.Property<Guid>("SpaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("space_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_folders");
+
+                b.HasIndex("SpaceId", "PathKey")
+                    .IsUnique()
+                    .HasDatabaseName("ix_folders_space_id_path_key");
+
+                b.ToTable("folders", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.Page", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("CurrentVersion")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("current_version");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Path")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("path");
+
+                b.Property<string>("PathKey")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("path_key");
+
+                b.Property<int>("Size")
+                    .HasColumnType("integer")
+                    .HasColumnName("size");
+
+                b.Property<Guid>("SpaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("space_id");
+
+                b.Property<string>("Summary")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("summary");
+
+                b.Property<List<string>>("Tags")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("tags");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UpdatedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_pages");
+
+                b.HasIndex("UpdatedById")
+                    .HasDatabaseName("ix_pages_updated_by_id");
+
+                b.HasIndex("SpaceId", "PathKey")
+                    .IsUnique()
+                    .HasDatabaseName("ix_pages_space_id_path_key")
+                    .HasFilter("deleted_at IS NULL");
+
+                b.ToTable("pages", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageLink", b =>
+            {
+                b.Property<Guid>("PageId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("page_id");
+
+                b.Property<string>("TargetSpaceKey")
+                    .HasMaxLength(6)
+                    .HasColumnType("character varying(6)")
+                    .HasColumnName("target_space_key");
+
+                b.Property<string>("TargetPathKey")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("target_path_key");
+
+                b.Property<string>("TargetPath")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("target_path");
+
+                b.HasKey("PageId", "TargetSpaceKey", "TargetPathKey")
+                    .HasName("pk_page_links");
+
+                b.HasIndex("TargetSpaceKey", "TargetPathKey")
+                    .HasDatabaseName("ix_page_links_target_space_key_target_path_key");
+
+                b.ToTable("page_links", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageVersion", b =>
+            {
+                b.Property<Guid>("PageId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("page_id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("content");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Note")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("note");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("origin");
+
+                b.Property<int?>("RestoredFrom")
+                    .HasColumnType("integer")
+                    .HasColumnName("restored_from");
+
+                b.HasKey("PageId", "Number")
+                    .HasName("pk_page_versions");
+
+                b.HasIndex("AuthorId")
+                    .HasDatabaseName("ix_page_versions_author_id");
+
+                b.ToTable("page_versions", "wiki");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
             {
                 b.Property<Guid>("Id")
@@ -489,6 +681,60 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_sessions_user_id");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>
+            {
+                b.HasOne("SddWiki.Domain.Spaces.Space", null)
+                    .WithMany()
+                    .HasForeignKey("SpaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_folders_space_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.Page", b =>
+            {
+                b.HasOne("SddWiki.Domain.Spaces.Space", null)
+                    .WithMany()
+                    .HasForeignKey("SpaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_pages_space_id");
+
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("UpdatedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_pages_updated_by_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageLink", b =>
+            {
+                b.HasOne("SddWiki.Domain.Content.Page", null)
+                    .WithMany("Links")
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_page_links_page_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageVersion", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_page_versions_author_id");
+
+                b.HasOne("SddWiki.Domain.Content.Page", null)
+                    .WithMany()
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_page_versions_page_id");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
             {
                 b.HasOne("SddWiki.Domain.Accounts.User", null)
@@ -526,6 +772,11 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("SddWiki.Domain.Accounts.User", b =>
             {
                 b.Navigation("ExternalIdentities");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.Page", b =>
+            {
+                b.Navigation("Links");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>

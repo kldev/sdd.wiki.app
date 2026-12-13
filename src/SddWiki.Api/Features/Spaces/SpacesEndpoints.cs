@@ -16,5 +16,6 @@ internal sealed class SpacesEndpoints : IEndpointGroup
         ArchiveSpace.Map(group);
         SetSpaceMember.Map(group);
         RemoveSpaceMember.Map(group);
+        DeleteSpace.Map(group);
     }
 }

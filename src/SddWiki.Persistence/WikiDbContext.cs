@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 
 namespace SddWiki.Persistence;
@@ -18,6 +19,10 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
     public DbSet<AccountLinkRequest> AccountLinkRequests => Set<AccountLinkRequest>();
     public DbSet<Space> Spaces => Set<Space>();
+    public DbSet<Page> Pages => Set<Page>();
+    public DbSet<PageVersion> PageVersions => Set<PageVersion>();
+    public DbSet<PageLink> PageLinks => Set<PageLink>();
+    public DbSet<Folder> Folders => Set<Folder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
