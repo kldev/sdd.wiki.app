@@ -15,12 +15,15 @@ public static class GetUsers
         WikiDbContext db,
         [Description("Only accounts in this status.")] UserStatus? status,
         [Description("Part of the login, name or e-mail.")] string? search,
+        [Description("Only accounts created by an external sign-in that nobody has given roles yet.")] bool? newFromProvider,
         CancellationToken ct
     )
     {
         var users = db.Users.AsNoTracking();
         if (status is { } wanted)
             users = users.Where(u => u.Status == wanted);
+        if (newFromProvider == true)
+            users = users.Where(u => u.AuthSource == AuthSource.Oidc && u.RolesReviewedAt == null);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = "%" + search.Trim().Replace("%", "\\%").Replace("_", "\\_") + "%";

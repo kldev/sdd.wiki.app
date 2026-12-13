@@ -28,6 +28,23 @@ Lost the owner's password (or locked the account)? Get a new temporary one:
 docker compose run --rm migrate --reset-owner-password
 ```
 
+## Sign-in with Microsoft Entra ID (or another OIDC provider)
+
+An admin sets it up in the app, on the Sign-in settings (`/api/settings/sign-in`): authority
+(`https://login.microsoftonline.com/<tenant-id>/v2.0`), client id and secret of an app registration in Entra, and
+the callback address the screen shows (`https://<host>/signin-oidc`) as its redirect URI. "Test" reads the
+provider's discovery document. The change works from the next sign-in, without a restart.
+
+- A person signing in for the first time gets an account as **Member**; an admin gives roles later (the users list
+  filters accounts "new from the provider"). Allowed e-mail domains or Entra tenants limit who gets in.
+- An e-mail that already belongs to a local account is **not** linked on its own: an admin links it (link requests).
+- Permissions always come from this app, never from the provider's claims. The owner stays a password account.
+
+Try it locally with Keycloak: `docker compose --profile oidc up -d keycloak`, run the Api with `scripts/dev`,
+authority `http://localhost:8081/realms/sddwiki`, client `sddwiki` with the secret from `dev/keycloak/sddwiki-realm.json`
+(local test values only). Development settings allow the plain-http Keycloak (`Oidc:RequireHttpsMetadata` false);
+everywhere else the provider must use https.
+
 ## Develop
 
 ```bash

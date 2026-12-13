@@ -29,18 +29,18 @@ public static class UserAdministration
     }
 
     /// <summary>Owner and Admin can be given out by an admin; Owner only by transferring it.</summary>
-    public static Result<Done> ChangeRole(User actor, User target, GlobalRole role)
+    public static Result<Done> ChangeRole(User actor, User target, GlobalRole role, DateTimeOffset now)
     {
         if (role == GlobalRole.Owner)
             return Fail.Invalid(new Problem("user.role_owner", "/role", "The owner role is handed over with Transfer ownership."));
-        return CheckManages(actor, target).Then(_ => target.SetRole(role));
+        return CheckManages(actor, target).Then(_ => target.SetRole(role, now));
     }
 
     /// <summary>
     /// The owner hands the role over: the target becomes Owner, the old owner Admin - one operation, so the instance
     /// never has zero or two owners. The new owner must be an active local account (the owner is the way in when OIDC fails).
     /// </summary>
-    public static Result<Done> TransferOwnership(User owner, User target)
+    public static Result<Done> TransferOwnership(User owner, User target, DateTimeOffset now)
     {
         if (owner.Role != GlobalRole.Owner)
             return Fail.Forbidden(new Problem("user.owner_required", null, "Only the owner can hand the role over."));
@@ -51,8 +51,8 @@ public static class UserAdministration
                 new Problem("user.owner_candidate", null, "The new owner must be an active account that signs in with a password.")
             );
 
-        owner.SetRole(GlobalRole.Admin);
-        target.SetRole(GlobalRole.Owner);
+        owner.SetRole(GlobalRole.Admin, now);
+        target.SetRole(GlobalRole.Owner, now);
         return Done.Value;
     }
 }

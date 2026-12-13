@@ -47,16 +47,16 @@ public sealed class UserAdministrationTests
     [Fact]
     public void Owner_role_is_not_given_by_a_role_change()
     {
-        UserAdministration.ChangeRole(_owner, _member, GlobalRole.Owner).Failure().Is<InvalidData>();
+        UserAdministration.ChangeRole(_owner, _member, GlobalRole.Owner, Now).Failure().Is<InvalidData>();
 
-        UserAdministration.ChangeRole(_owner, _member, GlobalRole.Admin).Ok();
+        UserAdministration.ChangeRole(_owner, _member, GlobalRole.Admin, Now).Ok();
         Assert.Equal(GlobalRole.Admin, _member.Role);
     }
 
     [Fact]
     public void Transfer_swaps_owner_and_admin_in_one_step()
     {
-        UserAdministration.TransferOwnership(_owner, _admin).Ok();
+        UserAdministration.TransferOwnership(_owner, _admin, Now).Ok();
 
         Assert.Equal(GlobalRole.Owner, _admin.Role);
         Assert.Equal(GlobalRole.Admin, _owner.Role);
@@ -65,8 +65,8 @@ public sealed class UserAdministrationTests
     [Fact]
     public void Only_the_owner_transfers_and_only_to_an_active_local_account()
     {
-        UserAdministration.TransferOwnership(_admin, _member).Failure().Is<Forbidden>();
-        UserAdministration.TransferOwnership(_owner, Account("gus", GlobalRole.Member, active: false)).Failure().Is<Conflict>();
+        UserAdministration.TransferOwnership(_admin, _member, Now).Failure().Is<Forbidden>();
+        UserAdministration.TransferOwnership(_owner, Account("gus", GlobalRole.Member, active: false), Now).Failure().Is<Conflict>();
         Assert.Equal(GlobalRole.Owner, _owner.Role);
     }
 

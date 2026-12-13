@@ -116,6 +116,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // read by Program before Build(), so a setting, not ConfigureAppConfiguration
         builder.UseSetting("ConnectionStrings:Wiki", ConnectionString);
+        // the test Keycloak speaks plain http
+        builder.UseSetting("Oidc:RequireHttpsMetadata", "false");
         builder.UseWebRoot(_webRoot);
         builder.UseEnvironment("Testing");
     }

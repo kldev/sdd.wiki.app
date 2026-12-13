@@ -1,5 +1,6 @@
 using SddWiki.Api.Common.Endpoints;
 using SddWiki.Api.Health;
+using SddWiki.Api.Security.Oidc;
 
 namespace SddWiki.Api.Startup.Pipeline;
 
@@ -11,6 +12,14 @@ public static class EndpointsMapping
         public void MapWikiEndpoints()
         {
             app.UseStatusCodePages();
+            // the OIDC options are read from the database; a failed read (database not ready) is retried here
+            app.Use(
+                (context, next) =>
+                {
+                    context.RequestServices.GetRequiredService<OidcOptionsSetup>().RetryIfLoadFailed();
+                    return next(context);
+                }
+            );
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapHealthEndpoints();

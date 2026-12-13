@@ -18,7 +18,8 @@ public sealed record UserItem(
     int FailedAttempts,
     DateTimeOffset? LockedAt,
     DateTimeOffset? LastSignInAt,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    bool NewFromProvider
 );
 
 internal static class UserQueries
@@ -36,7 +37,8 @@ internal static class UserQueries
             u.FailedAttempts,
             u.LockedAt,
             u.LastSignInAt,
-            u.CreatedAt
+            u.CreatedAt,
+            u.AuthSource == AuthSource.Oidc && u.RolesReviewedAt == null
         ));
 
     public static Task<UserItem?> UserItemAsync(this WikiDbContext db, Guid userId, CancellationToken ct) =>

@@ -1,0 +1,51 @@
+{
+  "realm": "sddwiki",
+  "enabled": true,
+  "sslRequired": "none",
+  "loginWithEmailAllowed": true,
+  "clients": [
+    {
+      "clientId": "sddwiki",
+      "name": "SDD Wiki (local test)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-test-secret-not-for-production",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost/*", "http://localhost:5180/*", "http://localhost:8080/*"],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "jonas",
+      "enabled": true,
+      "email": "jonas.weber@acme-dev.example",
+      "emailVerified": true,
+      "firstName": "Jonas",
+      "lastName": "Weber",
+      "credentials": [{ "type": "password", "value": "jonas-local-test", "temporary": false }]
+    },
+    {
+      "username": "lena",
+      "enabled": true,
+      "email": "lena@acme-dev.example",
+      "emailVerified": true,
+      "firstName": "Lena",
+      "lastName": "Fischer",
+      "credentials": [{ "type": "password", "value": "lena-local-test", "temporary": false }]
+    },
+    {
+      "username": "grace",
+      "enabled": true,
+      "email": "grace@greenbasket.example",
+      "emailVerified": true,
+      "firstName": "Grace",
+      "lastName": "Hill",
+      "credentials": [{ "type": "password", "value": "grace-local-test", "temporary": false }]
+    }
+  ]
+}

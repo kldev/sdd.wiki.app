@@ -13,6 +13,9 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
+    public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
+    public DbSet<AccountLinkRequest> AccountLinkRequests => Set<AccountLinkRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -63,6 +63,19 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # a local OIDC provider to try external sign-in: docker compose --profile oidc up -d keycloak
+  # realm "sddwiki" from dev/keycloak (client sddwiki, people jonas, lena, grace - fictional, local passwords)
+  # authority http://localhost:8081/realms/sddwiki works with the Api run by dotnet run (scripts/dev):
+  # inside the app container "localhost" is the container itself, so it cannot reach this address
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    profiles: [oidc]
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./dev/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+
 volumes:
   db-data:
   app-keys:

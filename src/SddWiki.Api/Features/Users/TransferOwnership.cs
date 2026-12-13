@@ -26,13 +26,13 @@ public static class TransferOwnership
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!(await db.ActorAndTargetAsync(command.OwnerId, command.UserId, cancellationToken)).TryGet(out var pair, out var failure))
                 return failure;
-            var transferred = UserAdministration.TransferOwnership(pair.Actor, pair.Target);
+            var transferred = UserAdministration.TransferOwnership(pair.Actor, pair.Target, clock.GetUtcNow());
             if (transferred.IsFailure)
                 return transferred;
 

@@ -20,5 +20,7 @@ internal sealed class UsersEndpoints : IEndpointGroup
         DisableUser.Map(group);
         EnableUser.Map(group);
         TransferOwnership.Map(group);
+        GetLinkRequests.Map(group);
+        DecideLinkRequest.Map(group);
     }
 }

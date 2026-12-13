@@ -9,6 +9,8 @@ public sealed class User
     public const int MaxFailedAttempts = 5;
     public static readonly TimeSpan TemporaryPasswordValidity = TimeSpan.FromHours(72);
 
+    private readonly List<ExternalIdentity> _externalIdentities = [];
+
     private User() { } // EF Core
 
     public Guid Id { get; private set; }
@@ -26,6 +28,65 @@ public sealed class User
     public DateTimeOffset? LockedAt { get; private set; }
     public DateTimeOffset? LastSignInAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>When an admin last set this account's role; empty for an account created by an OIDC sign-in = "new, look at it".</summary>
+    public DateTimeOffset? RolesReviewedAt { get; private set; }
+
+    public IReadOnlyCollection<ExternalIdentity> ExternalIdentities => _externalIdentities;
+
+    /// <summary>
+    /// Created by the first OIDC sign-in: Member (reads what is open to every signed-in person, no space memberships),
+    /// active, no password. An admin gives more later.
+    /// </summary>
+    public static Result<User> Provision(string login, ExternalLogin external, DateTimeOffset now)
+    {
+        var email = (external.Email ?? "").Trim();
+        var fullName = (external.FullName ?? "").Trim();
+        if (fullName.Length == 0)
+            fullName = email;
+        if (fullName.Length > AccountRules.FullNameMaxLength)
+            fullName = fullName[..AccountRules.FullNameMaxLength];
+        Problem?[] checks = [AccountRules.CheckLogin(login), AccountRules.CheckEmail(email)];
+        var problems = checks.OfType<Problem>().ToList();
+        if (problems.Count > 0)
+            return Fail.Invalid(problems);
+
+        var user = new User
+        {
+            Id = Guid.CreateVersion7(now),
+            Login = login,
+            FullName = fullName,
+            Email = email,
+            Role = GlobalRole.Member,
+            Status = UserStatus.Active,
+            AuthSource = AuthSource.Oidc,
+            LastSignInAt = now,
+            CreatedAt = now,
+        };
+        user._externalIdentities.Add(ExternalIdentity.Create(user.Id, external, now));
+        return user;
+    }
+
+    /// <summary>Sign-in through a provider identity already pinned to this account.</summary>
+    public SignInCheck SignInExternally(ExternalLogin external, DateTimeOffset now)
+    {
+        if (Status == UserStatus.Disabled)
+            return new AccountDisabled();
+        if (Status == UserStatus.Locked)
+            return new AccountLocked();
+        var identity = _externalIdentities.Single(i => i.Issuer == external.Issuer && i.Subject == external.Subject);
+        identity.Used(external.Email, now);
+        LastSignInAt = now;
+        return MustChangePassword ? new PasswordChangeRequired() : new SignedIn();
+    }
+
+    /// <summary>Pins a provider identity (after an admin linked it); one identity per issuer.</summary>
+    internal void LinkIdentity(ExternalLogin external, DateTimeOffset now)
+    {
+        if (_externalIdentities.Any(i => i.Issuer == external.Issuer))
+            throw new InvalidOperationException($"Account {Login} already has an identity from {external.Issuer}.");
+        _externalIdentities.Add(ExternalIdentity.Create(Id, external, now));
+    }
 
     /// <summary>
     /// A local account with a temporary password: status Invited until the person sets an own password.
@@ -204,9 +265,10 @@ public sealed class User
     }
 
     /// <summary>Role change; the rules of who may do it are in <see cref="UserAdministration"/>.</summary>
-    internal Result<Done> SetRole(GlobalRole role)
+    internal Result<Done> SetRole(GlobalRole role, DateTimeOffset now)
     {
         Role = role;
+        RolesReviewedAt = now;
         return Done.Value;
     }
 

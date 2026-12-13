@@ -25,11 +25,11 @@ public static class ChangeUserRole
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId, request.Role), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
             (await db.ActorAndTargetAsync(command.ActorId, command.UserId, cancellationToken)).Then(pair =>
-                UserAdministration.ChangeRole(pair.Actor, pair.Target, command.Role)
+                UserAdministration.ChangeRole(pair.Actor, pair.Target, command.Role, clock.GetUtcNow())
             );
     }
 }

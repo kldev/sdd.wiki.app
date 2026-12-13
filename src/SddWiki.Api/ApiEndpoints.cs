@@ -12,6 +12,8 @@ public static class ApiEndpoints
     {
         public const string SignIn = Prefix + "/auth/sign-in";
         public const string SignOut = Prefix + "/auth/sign-out";
+        public const string Options = Prefix + "/auth/options";
+        public const string External = Prefix + "/auth/external";
     }
 
     /// <summary>The signed-in person: profile, passwords, own sessions.</summary>
@@ -42,6 +44,19 @@ public static class ApiEndpoints
         public static string Of(Guid userId) => $"{List}/{userId}";
 
         public static string ActionOf(Guid userId, string action) => $"{Of(userId)}/{action}";
+
+        public const string LinkRequests = Prefix + "/users/link-requests";
+        public const string LinkRequestLink = LinkRequests + "/{requestId:guid}/link";
+        public const string LinkRequestReject = LinkRequests + "/{requestId:guid}/reject";
+
+        public static string LinkRequestActionOf(Guid requestId, string action) => $"{LinkRequests}/{requestId}/{action}";
+    }
+
+    /// <summary>Instance settings for an admin or the owner.</summary>
+    public static class Settings
+    {
+        public const string SignIn = Prefix + "/settings/sign-in";
+        public const string SignInTest = SignIn + "/test";
     }
 
     public static class Health

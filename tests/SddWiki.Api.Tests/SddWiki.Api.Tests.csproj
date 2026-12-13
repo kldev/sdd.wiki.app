@@ -30,4 +30,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SddWiki.Api\SddWiki.Api.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- the same test realm as the local Keycloak in docker compose (profile oidc) -->
+    <None Include="..\..\dev\keycloak\sddwiki-realm.json" Link="keycloak\sddwiki-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

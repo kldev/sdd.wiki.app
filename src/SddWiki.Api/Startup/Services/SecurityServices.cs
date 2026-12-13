@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Settings;
 using SddWiki.Api.Security;
+using SddWiki.Api.Security.Oidc;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
 using SddWiki.Persistence.Security;
@@ -13,7 +17,7 @@ public static class SecurityServices
 {
     extension(WebApplicationBuilder builder)
     {
-        /// <summary>Sign-in with a session cookie checked against wiki.sessions, bcrypt passwords and the two policies.</summary>
+        /// <summary>Sign-in with a session cookie checked against wiki.sessions, bcrypt passwords, external OIDC sign-in and the policies.</summary>
         public void AddWikiSecurity()
         {
             builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
@@ -26,8 +30,15 @@ public static class SecurityServices
             if (!string.IsNullOrWhiteSpace(keysPath))
                 dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
+            builder.Services.AddSingleton<OidcSecretProtector>();
+            builder.Services.AddSingleton<OidcOptionsSetup>();
+            builder.Services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>>(sp => sp.GetRequiredService<OidcOptionsSetup>());
+            builder.Services.AddHttpClient(TestSignInSettings.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+
             builder
                 .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                // options come from wiki.oidc_settings through OidcOptionsSetup, not from here
+                .AddOpenIdConnect(OidcScheme.Name, _ => { })
                 .AddCookie(options =>
                 {
                     options.Cookie.Name = SessionCookie.Name;

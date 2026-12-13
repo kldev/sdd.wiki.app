@@ -11,6 +11,8 @@ internal sealed class AccountEndpoints : IEndpointGroup
 
         SignIn.Map(group);
         SignOut.Map(group);
+        GetSignInOptions.Map(group);
+        StartProviderSignIn.Map(group);
         GetMe.Map(group);
         SetFirstPassword.Map(group);
         ChangePassword.Map(group);
