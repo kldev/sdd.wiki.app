@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The host: HTTP API (vertical slices), the React SPA from wwwroot and background jobs. Never migrates the database. -->
+  <ItemGroup>
+    <!-- typed endpoint results (Results<Ok<T>, ...>) in every slice -->
+    <Using Include="Microsoft.AspNetCore.Http.HttpResults" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SddWiki.Domain\SddWiki.Domain.csproj" />
+    <ProjectReference Include="..\SddWiki.Persistence\SddWiki.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+</Project>

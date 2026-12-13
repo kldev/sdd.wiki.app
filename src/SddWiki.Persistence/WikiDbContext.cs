@@ -1,0 +1,18 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace SddWiki.Persistence;
+
+/// <summary>The wiki database: every table lives in the <see cref="Schema"/> schema, migrations are applied by SddWiki.Migrator.</summary>
+public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbContext(options)
+{
+    public const string Schema = "wiki";
+
+    /// <summary>Name of the EF migrations history table, in the same schema as the data.</summary>
+    public const string MigrationsHistoryTable = "__ef_migrations_history";
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(WikiDbContext).Assembly);
+    }
+}

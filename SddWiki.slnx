@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SddWiki.Api/SddWiki.Api.csproj" />
+    <Project Path="src/SddWiki.Domain/SddWiki.Domain.csproj" />
+    <Project Path="src/SddWiki.Migrator/SddWiki.Migrator.csproj" />
+    <Project Path="src/SddWiki.Persistence/SddWiki.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SddWiki.Api.Tests/SddWiki.Api.Tests.csproj" />
+    <Project Path="tests/SddWiki.Domain.Tests/SddWiki.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

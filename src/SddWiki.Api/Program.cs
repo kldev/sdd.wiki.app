@@ -1,0 +1,25 @@
+using SddWiki.Api.Health;
+using SddWiki.Api.Startup.Pipeline;
+using SddWiki.Api.Startup.Services;
+
+// the Docker HEALTHCHECK runs the app with this argument: no curl in the image
+if (args is [HealthProbe.Argument])
+    return await HealthProbe.RunAsync();
+
+var builder = WebApplication.CreateBuilder(args);
+{
+    builder.AddWikiPersistence(); // PostgreSQL through EF Core (migrations are applied by SddWiki.Migrator)
+    builder.AddWikiApi(); // problem+json, /openapi/v1.json, health checks
+}
+
+var app = builder.Build();
+{
+    app.MapWikiEndpoints(); // /health, /openapi, /api/...
+    app.MapWikiSpa(); // React from wwwroot, index.html for client routes
+}
+
+await app.RunAsync();
+return 0;
+
+/// <summary>Entry point; public for WebApplicationFactory in the API tests.</summary>
+public partial class Program;

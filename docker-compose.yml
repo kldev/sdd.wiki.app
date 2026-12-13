@@ -1,0 +1,57 @@
+# SDD Wiki: PostgreSQL, the Migrator (installation step, runs and exits) and the app (API + SPA).
+#   docker compose up -d --build --wait     everything, in order: db → migrate → app
+#   scripts/install.sh | scripts/install.ps1 the same with clear steps
+name: sddwiki
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: sddwiki
+      POSTGRES_USER: sddwiki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sddwiki-local}
+    ports:
+      # only on this machine; 5433 so it does not clash with a PostgreSQL already on 5432
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 keeps data under /var/lib/postgresql/<major>/docker, so the volume goes one level up
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sddwiki -d sddwiki"]
+      start_period: 30s
+      start_interval: 1s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build: .
+    image: sddwiki:local
+    working_dir: /app/migrator
+    entrypoint: ["dotnet", "SddWiki.Migrator.dll"]
+    environment:
+      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      # the image's HEALTHCHECK is for the app; the Migrator just runs and exits
+      disable: true
+
+  app:
+    build: .
+    image: sddwiki:local
+    environment:
+      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  db-data:

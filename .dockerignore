@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/.idea/
+.git/
+plan/
+docs/
+tests/
+web/test-results/
+web/playwright-report/
+web/.yarn/install-state.gz
+src/SddWiki.Api/wwwroot/
+.env

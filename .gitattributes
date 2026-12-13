@@ -1,0 +1,20 @@
+# Line endings: LF in the repo and in the working copy, so the same files work in Docker (Linux) and on Windows.
+* text=auto eol=lf
+
+# Shell scripts must stay LF - bash in a container fails on CRLF ("bad interpreter").
+*.sh text eol=lf
+
+# Windows-only scripts keep CRLF - cmd needs it, PowerShell 5.1 reads it best.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Solution files are opened by Visual Studio on Windows.
+*.sln text eol=crlf
+
+# Binary files: never touch them.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.zip binary
