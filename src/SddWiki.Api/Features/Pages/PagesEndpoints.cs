@@ -18,5 +18,7 @@ internal sealed class PagesEndpoints : IEndpointGroup
         MovePage.Map(group);
         DeletePage.Map(group);
         Folders.Map(group);
+        Uploads.Map(group);
+        Downloads.Map(group);
     }
 }

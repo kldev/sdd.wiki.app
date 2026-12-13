@@ -65,6 +65,9 @@ public static class ApiEndpoints
         public const string Pages = ByKey + "/pages";
         public const string PageByPath = ByKey + "/page";
         public const string Folders = ByKey + "/folders";
+        public const string UploadPlan = ByKey + "/uploads/plan";
+        public const string Upload = ByKey + "/uploads";
+        public const string Download = ByKey + "/download";
 
         public static string Of(string key) => $"{List}/{key.ToLowerInvariant()}";
 
@@ -81,6 +84,13 @@ public static class ApiEndpoints
         public static string FoldersOf(string key) => $"{Of(key)}/folders";
 
         public static string FolderOf(string key, string path) => $"{FoldersOf(key)}?path={Uri.EscapeDataString(path)}";
+
+        public static string UploadPlanOf(string key) => $"{Of(key)}/uploads/plan";
+
+        public static string UploadOf(string key) => $"{Of(key)}/uploads";
+
+        public static string DownloadOf(string key, string? folder = null) =>
+            folder is null ? $"{Of(key)}/download" : $"{Of(key)}/download?folder={Uri.EscapeDataString(folder)}";
     }
 
     /// <summary>A page by its id (the id stays when the page moves).</summary>
@@ -92,6 +102,7 @@ public static class ApiEndpoints
         public const string Restore = Version + "/restore";
         public const string Diff = ById + "/diff";
         public const string Move = ById + "/move";
+        public const string Download = ById + "/download";
 
         public static string Of(Guid pageId) => $"{Prefix}/pages/{pageId}";
 
@@ -104,6 +115,8 @@ public static class ApiEndpoints
         public static string DiffOf(Guid pageId, int from, int to) => $"{Of(pageId)}/diff?from={from}&to={to}";
 
         public static string MoveOf(Guid pageId) => $"{Of(pageId)}/move";
+
+        public static string DownloadOf(Guid pageId) => $"{Of(pageId)}/download";
     }
 
     /// <summary>Instance settings for an admin or the owner.</summary>
