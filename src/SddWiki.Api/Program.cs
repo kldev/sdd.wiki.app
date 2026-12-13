@@ -9,6 +9,8 @@ if (args is [HealthProbe.Argument])
 var builder = WebApplication.CreateBuilder(args);
 {
     builder.AddWikiPersistence(); // PostgreSQL through EF Core (migrations are applied by SddWiki.Migrator)
+    builder.AddWikiApplication(); // Mediator handlers, one transaction per command, the clock
+    builder.AddWikiSecurity(); // session cookie checked against wiki.sessions, bcrypt, policies
     builder.AddWikiApi(); // problem+json, /openapi/v1.json, health checks
 }
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SddWiki.Domain.Accounts;
 
 namespace SddWiki.Persistence;
 
@@ -10,9 +11,13 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
     /// <summary>Name of the EF migrations history table, in the same schema as the data.</summary>
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Session> Sessions => Set<Session>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(WikiDbContext).Assembly);
+        SnakeCaseNames.Apply(modelBuilder);
     }
 }

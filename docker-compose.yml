@@ -31,6 +31,12 @@ services:
     entrypoint: ["dotnet", "SddWiki.Migrator.dll"]
     environment:
       ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+      # the first account, created once on an empty database; its temporary password is printed by this container
+      Owner__Login: ${OWNER_LOGIN:-owner}
+      Owner__FullName: ${OWNER_FULL_NAME:-Wiki Owner}
+      Owner__Email: ${OWNER_EMAIL:-owner@example.com}
+      # optional starting password (12+ characters); empty = a temporary one is generated and printed
+      Owner__Password: ${OWNER_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -44,6 +50,10 @@ services:
     image: sddwiki:local
     environment:
       ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+      # keys that encrypt the sign-in cookie: kept on a volume, so a restart does not sign everybody out
+      DataProtection__KeysPath: /var/lib/sddwiki/keys
+    volumes:
+      - app-keys:/var/lib/sddwiki/keys
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
@@ -55,3 +65,4 @@ services:
 
 volumes:
   db-data:
+  app-keys:

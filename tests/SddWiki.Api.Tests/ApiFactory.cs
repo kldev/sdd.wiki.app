@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SddWiki.Domain.Accounts;
 using SddWiki.Persistence;
+using SddWiki.Persistence.Security;
 using Testcontainers.PostgreSql;
 
 namespace SddWiki.Api.Tests;
@@ -23,14 +25,61 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>A client of a second app instance on an empty, never migrated database.</summary>
     public async Task<HttpClient> CreateClientOnEmptyDatabaseAsync()
     {
+        var connectionString = await CreateEmptyDatabaseAsync();
+        return WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Wiki", connectionString)).CreateClient();
+    }
+
+    /// <summary>A new database with every migration applied and no data, for tests of the installation step.</summary>
+    public async Task<WikiDbContext> CreateMigratedDatabaseAsync()
+    {
+        var options = new DbContextOptionsBuilder<WikiDbContext>();
+        options.UseWikiDatabase(await CreateEmptyDatabaseAsync());
+        var db = new WikiDbContext(options.Options);
+        await db.Database.MigrateAsync();
+        return db;
+    }
+
+    private async Task<string> CreateEmptyDatabaseAsync()
+    {
         var builder = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = "empty_" + Guid.NewGuid().ToString("N")[..8] };
-        await using (var connection = new NpgsqlConnection(ConnectionString))
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var create = new NpgsqlCommand($"CREATE DATABASE {builder.Database}", connection);
+        await create.ExecuteNonQueryAsync();
+        return builder.ConnectionString;
+    }
+
+    /// <summary>
+    /// An account straight in the database, with a fresh login: own password (Active), or only a temporary one (Invited)
+    /// when <paramref name="temporaryOnly"/>.
+    /// </summary>
+    public async Task<string> CreateUserAsync(string password, bool temporaryOnly = false, GlobalRole role = GlobalRole.Member)
+    {
+        var login = "t" + Guid.NewGuid().ToString("N")[..12];
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTimeOffset.UtcNow;
+        var temporary = temporaryOnly ? password : TemporaryPassword.Generate();
+        var created = User.Invite(login, "Test " + login, login + "@example.com", role, temporary, hasher, now);
+        if (!created.TryGet(out var user, out _))
+            throw new InvalidOperationException("Test user refused.");
+        if (!temporaryOnly)
         {
-            await connection.OpenAsync();
-            await using var create = new NpgsqlCommand($"CREATE DATABASE {builder.Database}", connection);
-            await create.ExecuteNonQueryAsync();
+            user.SignIn(temporary, hasher, now);
+            if (!user.SetFirstPassword(password, hasher, now).TryGet(out _, out _))
+                throw new InvalidOperationException("Test password refused.");
         }
-        return WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Wiki", builder.ConnectionString)).CreateClient();
+
+        await using var db = CreateDbContext();
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return login;
+    }
+
+    private WikiDbContext CreateDbContext()
+    {
+        var options = new DbContextOptionsBuilder<WikiDbContext>();
+        options.UseWikiDatabase(ConnectionString);
+        return new WikiDbContext(options.Options);
     }
 
     public async ValueTask InitializeAsync()
@@ -38,9 +87,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _postgres.StartAsync();
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), IndexHtml);
 
-        var options = new DbContextOptionsBuilder<WikiDbContext>();
-        options.UseWikiDatabase(ConnectionString);
-        await using var db = new WikiDbContext(options.Options);
+        await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
     }
 

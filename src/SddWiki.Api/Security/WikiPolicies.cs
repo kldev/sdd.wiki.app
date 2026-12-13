@@ -1,0 +1,11 @@
+namespace SddWiki.Api.Security;
+
+/// <summary>
+/// The default policy (plain RequireAuthorization()) needs a signed-in person who has set an own password.
+/// <see cref="SignedIn"/> lets in also someone still on a temporary password: only "who am I", "set first password"
+/// and "sign out" use it.
+/// </summary>
+public static class WikiPolicies
+{
+    public const string SignedIn = "signed-in";
+}

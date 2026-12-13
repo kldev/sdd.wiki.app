@@ -3,11 +3,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SddWiki.Migrator;
 using SddWiki.Persistence;
+using SddWiki.Persistence.Accounts;
 
-// Installation step: `dotnet SddWiki.Migrator.dll` applies the pending EF migrations and exits.
-// Exit code 0 lets docker compose start the app (depends_on: service_completed_successfully).
-var builder = Host.CreateApplicationBuilder(args);
+// Installation step: `dotnet SddWiki.Migrator.dll` applies the pending EF migrations, creates the owner account on the
+// first run (settings Owner:Login, Owner:FullName, Owner:Email) and exits. Exit code 0 lets docker compose start the app
+// (depends_on: service_completed_successfully). `--reset-owner-password` gives the owner a new temporary password.
+var reset = args.Contains(OwnerCommand.ResetOption);
+var builder = Host.CreateApplicationBuilder(args.Where(a => a != OwnerCommand.ResetOption).ToArray());
 var connectionString = builder.Configuration.GetConnectionString(PersistenceSetup.ConnectionStringName)
     ?? throw new InvalidOperationException(
         $"Missing connection string ConnectionStrings:{PersistenceSetup.ConnectionStringName} (env ConnectionStrings__{PersistenceSetup.ConnectionStringName})."
@@ -22,16 +26,17 @@ var db = scope.ServiceProvider.GetRequiredService<WikiDbContext>();
 
 var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
 if (pending.Count == 0)
-{
     log.UpToDate();
-    return 0;
+else
+{
+    var names = string.Join(", ", pending);
+    log.Applying(pending.Count, names);
+    await db.Database.MigrateAsync();
+    log.Applied();
 }
 
-var names = string.Join(", ", pending);
-log.Applying(pending.Count, names);
-await db.Database.MigrateAsync();
-log.Applied();
-return 0;
+var owner = builder.Configuration.GetSection(OwnerSettings.Section).Get<OwnerSettings>() ?? new OwnerSettings();
+return await OwnerCommand.RunAsync(db, owner, reset, log, CancellationToken.None);
 
 internal static partial class MigratorLog
 {
@@ -43,4 +48,10 @@ internal static partial class MigratorLog
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Migrations applied.")]
     public static partial void Applied(this ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Accounts already exist, the owner is not created again.")]
+    public static partial void OwnerExists(this ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Owner account refused: {Code} - {Detail}")]
+    public static partial void OwnerRefused(this ILogger logger, string code, string detail);
 }

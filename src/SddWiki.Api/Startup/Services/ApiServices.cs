@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.OpenApi;
 using SddWiki.Api.Health;
 
@@ -11,6 +12,8 @@ public static class ApiServices
         public void AddWikiApi()
         {
             builder.Services.AddProblemDetails();
+            // enums as names ("Owner", "Password"), the same in requests and responses
+            builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddOpenApi(options =>
             {
                 // Slice types are nested (CreatePage.Request): name the schema after the slice, or every slice's Request collapses into one.

@@ -8,6 +8,24 @@ public static class ApiEndpoints
 
     public const string OpenApi = "/openapi/v1.json";
 
+    public static class Auth
+    {
+        public const string SignIn = Prefix + "/auth/sign-in";
+        public const string SignOut = Prefix + "/auth/sign-out";
+    }
+
+    /// <summary>The signed-in person: profile, passwords, own sessions.</summary>
+    public static class Account
+    {
+        public const string Get = Prefix + "/me";
+        public const string FirstPassword = Prefix + "/me/first-password";
+        public const string Password = Prefix + "/me/password";
+        public const string Sessions = Prefix + "/me/sessions";
+        public const string SessionById = Prefix + "/me/sessions/{sessionId:guid}";
+
+        public static string SessionOf(Guid sessionId) => $"{Sessions}/{sessionId}";
+    }
+
     public static class Health
     {
         public const string Live = "/health/live";

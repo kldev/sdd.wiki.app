@@ -1,0 +1,69 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using SddWiki.Api.Common.Http;
+using SddWiki.Api.Security;
+using SddWiki.Domain;
+using SddWiki.Domain.Accounts;
+using SddWiki.Persistence.Security;
+
+namespace SddWiki.Api.Startup.Services;
+
+public static class SecurityServices
+{
+    extension(WebApplicationBuilder builder)
+    {
+        /// <summary>Sign-in with a session cookie checked against wiki.sessions, bcrypt passwords and the two policies.</summary>
+        public void AddWikiSecurity()
+        {
+            builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<CurrentUser>();
+
+            // the cookie is encrypted with these keys: they must outlive a restart, or every session ends with it
+            var keysPath = builder.Configuration["DataProtection:KeysPath"];
+            var dataProtection = builder.Services.AddDataProtection().SetApplicationName("SddWiki");
+            if (!string.IsNullOrWhiteSpace(keysPath))
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+            builder
+                .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(options =>
+                {
+                    options.Cookie.Name = SessionCookie.Name;
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                    options.ExpireTimeSpan = Session.PersistentLifetime;
+                    options.SlidingExpiration = false;
+                    options.Events = new CookieAuthenticationEvents
+                    {
+                        OnValidatePrincipal = SessionValidation.ValidateAsync,
+                        // an API answers 401/403 with problem+json, it does not redirect to a login page
+                        OnRedirectToLogin = context =>
+                            ProblemResult
+                                .Unauthorized(new Problem("auth.required", null, "Sign in to continue."))
+                                .ExecuteAsync(context.HttpContext),
+                        OnRedirectToAccessDenied = context =>
+                            (
+                                context.HttpContext.User.HasClaim(c => c.Type == SessionCookie.MustChangePasswordClaim)
+                                    ? ProblemResult.Forbidden(
+                                        new Problem("auth.password_change_required", null, "Set your own password first.")
+                                    )
+                                    : ProblemResult.Forbidden(new Problem("auth.forbidden", null, "You are not allowed to do this."))
+                            ).ExecuteAsync(context.HttpContext),
+                    };
+                });
+
+            builder
+                .Services.AddAuthorizationBuilder()
+                .SetDefaultPolicy(
+                    new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context => !context.User.HasClaim(c => c.Type == SessionCookie.MustChangePasswordClaim))
+                        .Build()
+                )
+                .AddPolicy(WikiPolicies.SignedIn, policy => policy.RequireAuthenticatedUser());
+        }
+    }
+}
