@@ -280,6 +280,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# ...but not the Backups screen of the front (on Windows git ignores case, so Backup*/ matched it)
+!web/src/features/backups/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
