@@ -8,6 +8,9 @@ public static class ApiEndpoints
 
     public const string OpenApi = "/openapi/v1.json";
 
+    /// <summary>The start page in one call.</summary>
+    public const string Home = Prefix + "/home";
+
     public static class Auth
     {
         public const string SignIn = Prefix + "/auth/sign-in";
