@@ -1,0 +1,8 @@
+apiVersion: v2
+name: sddwiki
+description: SDD Wiki - the wiki, specs (SDD) and MCP server in one .NET app; PostgreSQL runs outside the chart
+type: application
+# chart version: bump when the templates change
+version: 0.1.0
+# the app version when no image tag is given (deploy.sh always gives the git commit)
+appVersion: "0.1.0"

@@ -1,0 +1,103 @@
+# Defaults for every environment. values-<env>.yaml overrides them; deploy/deploy.sh adds the image and, when
+# deploy/env/<env>.secrets.env exists, the secret values.
+
+image:
+  # registry and name; deploy.sh sets it from REGISTRY in deploy/env/<env>.env
+  repository: registry.example.com/sdd-wiki
+  # empty: the chart's appVersion; deploy.sh sets the git commit it built
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# secrets with the registry login, if the registry is private: [{ name: my-registry }]
+imagePullSecrets: []
+
+# one pod: the keys of the sign-in cookie live on one volume (ReadWriteOnce) and the nightly backup runs in the app.
+# More pods need a ReadWriteMany volume for the keys (persistence.keys.accessModes) and strategy RollingUpdate.
+replicaCount: 1
+# Recreate: the old pod lets go of the volume before the new one mounts it (a short break during an upgrade)
+strategy:
+  type: Recreate
+
+# Connection string and the owner's starting password. Either an existing Secret with the keys
+# "connection-string" and "owner-password" (made by whoever runs the cluster - the safe way for production), or one
+# the chart creates from the two values below (deploy.sh fills them from deploy/env/<env>.secrets.env).
+secret:
+  existingSecret: ""
+  connectionString: ""
+  ownerPassword: ""
+
+# The first account, created once on an empty database by the Migrator (init container); ignored afterwards.
+owner:
+  login: owner
+  fullName: Wiki Owner
+  email: owner@example.com
+  # true: the starting password must be changed at the first sign-in
+  mustChangePassword: true
+
+# shortest password a person may choose (4-72)
+passwords:
+  minLength: 10
+
+# The Migrator runs as an init container before the app: pending migrations, then the owner on an empty database.
+# Off only if migrations are run some other way.
+migrations:
+  enabled: true
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+# keys that encrypt the sign-in cookie: on a volume, so a restart or an upgrade does not sign everybody out
+persistence:
+  keys:
+    enabled: true
+    size: 64Mi
+    # empty: the cluster's default storage class
+    storageClass: ""
+    accessModes: [ReadWriteOnce]
+
+# Optional prefill of the Backups screen (S3 target); the real target is saved on the screen, its secret encrypted.
+# Keys as in appsettings: Endpoint, Bucket, Prefix, Region, AccessKeyId, SecretAccessKey, PathStyle.
+backups:
+  defaults: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  # e.g. nginx, traefik; empty: the cluster's default class
+  className: ""
+  host: sddwiki.example.com
+  annotations: {}
+  # secret with the TLS certificate (made by cert-manager or by hand); empty: plain HTTP
+  tlsSecret: ""
+
+# The app sits behind the ingress: it takes the client address and https from X-Forwarded-* (audit log shows the
+# real IP, cookies are marked secure). Turn off only when nothing in front of the pod sets those headers.
+forwardedHeaders: true
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  # no CPU limit: throttling slows requests; memory is limited and .NET sizes its heap to it
+  limits: { memory: 512Mi }
+
+# extra environment variables for the app: [{ name: Logging__LogLevel__Default, value: Warning }]
+env: []
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# the image runs as the non-root user 1654 (APP_UID of the .NET images)
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1654
+  runAsGroup: 1654
+  fsGroup: 1654
+  seccompProfile: { type: RuntimeDefault }
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }

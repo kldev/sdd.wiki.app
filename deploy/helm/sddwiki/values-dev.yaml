@@ -1,0 +1,14 @@
+# dev: a shared test cluster - small, plain HTTP, the owner keeps the starting password
+ingress:
+  enabled: true
+  host: sddwiki.dev.example.com
+owner:
+  mustChangePassword: false
+passwords:
+  minLength: 6
+resources:
+  requests: { cpu: 50m, memory: 192Mi }
+  limits: { memory: 384Mi }
+env:
+  - name: Logging__LogLevel__Default
+    value: Information

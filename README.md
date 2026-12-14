@@ -72,6 +72,7 @@ New migration: `dotnet ef migrations add <Name> --project src/SddWiki.Persistenc
 | `web` | React front (Vite), `yarn build` writes into `src/SddWiki.Api/wwwroot` |
 | `tests` | domain and API tests |
 | `scripts` | install, dev and the manage menu, each as `.sh` and `.ps1` |
+| `deploy` | Helm chart and `deploy.sh`: build, push to your registry, deploy per environment ([deploy/README.md](deploy/README.md)) |
 | `docs` | how parts of the system work: [search](docs/search.md), [audit log](docs/audit.md), [backups](docs/backups.md) |
 
 Line endings are fixed in `.gitattributes`: LF everywhere, CRLF only for `.ps1`, `.cmd` and `.bat`.

@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sddwiki.fullname" . }}
+  labels:
+    {{- include "sddwiki.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- toYaml .Values.strategy | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "sddwiki.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sddwiki.selectorLabels" . | nindent 8 }}
+      annotations:
+        # a changed secret made by the chart restarts the pod
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      # the app does not call the Kubernetes API
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.migrations.enabled }}
+      initContainers:
+        # the same image: pending EF migrations, then the owner account on an empty database; the app starts after it
+        - name: migrate
+          image: {{ include "sddwiki.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /app/migrator
+          command: ["dotnet", "SddWiki.Migrator.dll"]
+          env:
+            {{- include "sddwiki.databaseEnv" . | nindent 12 }}
+            - name: Owner__Login
+              value: {{ .Values.owner.login | quote }}
+            - name: Owner__FullName
+              value: {{ .Values.owner.fullName | quote }}
+            - name: Owner__Email
+              value: {{ .Values.owner.email | quote }}
+            - name: Owner__MustChangePassword
+              value: {{ .Values.owner.mustChangePassword | quote }}
+            - name: Owner__Password
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sddwiki.secretName" . }}
+                  key: owner-password
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      {{- end }}
+      containers:
+        - name: app
+          image: {{ include "sddwiki.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080, protocol: TCP }
+          env:
+            {{- include "sddwiki.databaseEnv" . | nindent 12 }}
+            - name: DataProtection__KeysPath
+              value: /var/lib/sddwiki/keys
+            {{- if .Values.forwardedHeaders }}
+            - name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+              value: "true"
+            {{- end }}
+            {{- range $key, $value := .Values.backups.defaults }}
+            - name: Backups__Defaults__{{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # live: the process answers; ready: the database is reachable and migrated
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: keys, mountPath: /var/lib/sddwiki/keys }
+      volumes:
+        # read-only root file system: .NET writes only here and to the keys
+        - name: tmp
+          emptyDir: {}
+        - name: keys
+          {{- if .Values.persistence.keys.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "sddwiki.fullname" . }}-keys
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -6,6 +6,7 @@
 .git/
 plan/
 docs/
+deploy/
 tests/
 web/test-results/
 web/playwright-report/

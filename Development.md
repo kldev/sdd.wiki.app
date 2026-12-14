@@ -217,6 +217,12 @@ The Backups screen (Admin, Owner) starts prefilled with this target - in `dotnet
 Save it once (an empty secret takes the development default), press **Test saved target** - the test creates the
 bucket `sddwiki-backups` - and **Run backup now**. How it works: [docs/backups.md](docs/backups.md).
 
+## Deploy to Kubernetes
+
+`deploy/deploy.sh` builds the image, pushes it to your registry and deploys the Helm chart to dev, staging or prod
+(`deploy/deploy.sh use staging`, then `deploy/deploy.sh release`). Settings, secrets and what the chart runs:
+[deploy/README.md](deploy/README.md).
+
 ## External sign-in with Keycloak (optional)
 
 ```bash

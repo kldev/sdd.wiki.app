@@ -1,0 +1,13 @@
+SDD Wiki {{ include "sddwiki.tag" . }} is deployed as {{ include "sddwiki.fullname" . }} in {{ .Release.Namespace }}.
+
+{{- if .Values.ingress.enabled }}
+Open: {{ if .Values.ingress.tlsSecret }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+No ingress. To try it: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "sddwiki.fullname" . }} 8080:{{ .Values.service.port }}
+then open http://localhost:8080
+{{- end }}
+
+First sign-in on an empty database: login "{{ .Values.owner.login }}", the password from the Secret
+{{ include "sddwiki.secretName" . }} (key owner-password){{ if .Values.owner.mustChangePassword }} - it must be changed at the first sign-in{{ end }}.
+
+Migrator log: kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "sddwiki.fullname" . }} -c migrate
