@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon, BadgeCheckIcon, OctagonXIcon, SendIcon } from 'lucide-react'
 import { useChangeSpecPhase } from '@/api/endpoints/specs/specs'
 import type { ApprovalDecision, SpecDetail, SpecPhase } from '@/api/models'
-import { FormDialog } from '@/components/common/FormDialog'
+import { DialogForm, FormDialog } from '@/components/common/FormDialog'
 import { Button } from '@/components/ui/button'
 import { useSpecErrors } from './spec-errors'
 import { DecisionForm, RequestApprovalForm } from './ApprovalDialogs'
@@ -22,7 +22,7 @@ function blockedReason(spec: SpecDetail, to: SpecPhase): string | null {
   return null
 }
 
-type Dialog = { kind: 'request' } | { kind: 'decide'; decision: ApprovalDecision } | null
+type Dialog = { kind: 'back' } | { kind: 'request' } | { kind: 'decide'; decision: ApprovalDecision } | null
 
 /**
  * What the person may do with the spec now: decide an approval asked of them; as its owner or an Admin of the space,
@@ -63,7 +63,7 @@ export function SpecActions({ spec, meId }: { spec: SpecDetail; meId: string }) 
         </Button>
       )}
       {spec.canManage && back && (
-        <Button variant="ghost" disabled={change.isPending} onClick={() => move(back.id)} title={`Back to ${back.label}`}>
+        <Button variant="ghost" disabled={change.isPending} onClick={() => setDialog({ kind: 'back' })} title={`Back to ${back.label}`}>
           <ArrowLeftIcon /> {back.label}
         </Button>
       )}
@@ -75,6 +75,23 @@ export function SpecActions({ spec, meId }: { spec: SpecDetail; meId: string }) 
         </span>
       )}
       <FormDialog open={dialog !== null} onClose={() => setDialog(null)}>
+        {dialog?.kind === 'back' && back && (
+          <DialogForm
+            title={`Move ${item.key} back to ${back.label}?`}
+            description={
+              back.id === 'Requirements'
+                ? 'The spec leaves ' + item.phase + '. Moving on to Design again needs the requirements of this version approved - an earlier approval still counts unless they change.'
+                : `The spec leaves ${item.phase}. Moving forward again follows the same rules; nothing in the requirements, design or tasks is lost.`
+            }
+            submitLabel={`Back to ${back.label}`}
+            canSubmit
+            busy={change.isPending}
+            onCancel={() => setDialog(null)}
+            onSubmit={() => (move(back.id), setDialog(null))}
+          >
+            {null}
+          </DialogForm>
+        )}
         {dialog?.kind === 'request' && <RequestApprovalForm spec={item} meId={meId} onClose={() => setDialog(null)} />}
         {dialog?.kind === 'decide' && pending && <DecisionForm spec={item} approval={pending} decision={dialog.decision} onClose={() => setDialog(null)} />}
       </FormDialog>
