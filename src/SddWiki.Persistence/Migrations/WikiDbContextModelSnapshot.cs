@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214053535_Specs";
+    public override string LastMigrationId => "20261214081329_SpecsInDatabase";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -668,39 +668,33 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<int>("ApprovedVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("approved_version");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
-                b.Property<string>("Folder")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("character varying(300)")
-                    .HasColumnName("folder");
+                b.Property<string>("DesignBody")
+                    .HasColumnType("text")
+                    .HasColumnName("design_body");
 
-                b.Property<string>("FolderKey")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("character varying(300)")
-                    .HasColumnName("folder_key");
+                b.Property<int>("DesignNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("design_number");
 
-                b.Property<bool>("HasDesign")
-                    .HasColumnType("boolean")
-                    .HasColumnName("has_design");
+                b.Property<int>("NextRequirementNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("next_requirement_number");
 
-                b.Property<bool>("HasRequirements")
-                    .HasColumnType("boolean")
-                    .HasColumnName("has_requirements");
+                b.Property<int>("NextTaskNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("next_task_number");
 
-                b.Property<bool>("HasTasks")
-                    .HasColumnType("boolean")
-                    .HasColumnName("has_tasks");
-
-                b.Property<string>("Key")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)")
-                    .HasColumnName("key");
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
 
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid")
@@ -712,9 +706,19 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(16)")
                     .HasColumnName("phase");
 
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("revision");
+
                 b.Property<Guid>("SpaceId")
                     .HasColumnType("uuid")
                     .HasColumnName("space_id");
+
+                b.Property<string>("Summary")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("summary");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -736,13 +740,9 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId")
                     .HasDatabaseName("ix_specs_owner_id");
 
-                b.HasIndex("SpaceId", "FolderKey")
+                b.HasIndex("SpaceId", "Number")
                     .IsUnique()
-                    .HasDatabaseName("ix_specs_space_id_folder_key");
-
-                b.HasIndex("SpaceId", "Key")
-                    .IsUnique()
-                    .HasDatabaseName("ix_specs_space_id_key");
+                    .HasDatabaseName("ix_specs_space_id_number");
 
                 b.ToTable("specs", "wiki");
             });
@@ -765,6 +765,10 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("DecidedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("decided_at");
+
+                b.Property<int?>("DesignNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("design_number");
 
                 b.Property<string>("Phase")
                     .IsRequired()
@@ -807,6 +811,130 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_spec_approvals_approver_id_status");
 
                 b.ToTable("spec_approvals", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<Guid>("ChangedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("changed_by_id");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("source");
+
+                b.Property<Guid>("SpecId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("spec_id");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("summary");
+
+                b.Property<string>("Target")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("target");
+
+                b.HasKey("Id")
+                    .HasName("pk_spec_changes");
+
+                b.HasIndex("ChangedById")
+                    .HasDatabaseName("ix_spec_changes_changed_by_id");
+
+                b.HasIndex("SpecId", "ChangedAt")
+                    .HasDatabaseName("ix_spec_changes_spec_id_changed_at");
+
+                b.ToTable("spec_changes", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecCriterion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.Property<Guid>("RequirementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requirement_id");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("text");
+
+                b.HasKey("Id")
+                    .HasName("pk_spec_criteria");
+
+                b.HasIndex("RequirementId", "Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_spec_criteria_requirement_id_number");
+
+                b.ToTable("spec_criteria", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecDesignVersion", b =>
+            {
+                b.Property<Guid>("SpecId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("spec_id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("body");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.HasKey("SpecId", "Number")
+                    .HasName("pk_spec_design_versions");
+
+                b.HasIndex("AuthorId")
+                    .HasDatabaseName("ix_spec_design_versions_author_id");
+
+                b.ToTable("spec_design_versions", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Specs.SpecPhaseChange", b =>
@@ -857,14 +985,9 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SddWiki.Domain.Specs.SpecRequirement", b =>
             {
-                b.Property<Guid>("SpecId")
+                b.Property<Guid>("Id")
                     .HasColumnType("uuid")
-                    .HasColumnName("spec_id");
-
-                b.Property<string>("Code")
-                    .HasMaxLength(8)
-                    .HasColumnType("character varying(8)")
-                    .HasColumnName("code");
+                    .HasColumnName("id");
 
                 b.Property<string>("ApprovedHash")
                     .HasMaxLength(64)
@@ -875,20 +998,27 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("changed_in_version");
 
-                b.PrimitiveCollection<List<string>>("Criteria")
-                    .IsRequired()
-                    .HasColumnType("text[]")
-                    .HasColumnName("criteria");
-
                 b.Property<string>("Hash")
                     .IsRequired()
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)")
                     .HasColumnName("hash");
 
+                b.Property<int>("NextCriterionNumber")
+                    .HasColumnType("integer")
+                    .HasColumnName("next_criterion_number");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
                 b.Property<int>("Position")
                     .HasColumnType("integer")
                     .HasColumnName("position");
+
+                b.Property<Guid>("SpecId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("spec_id");
 
                 b.Property<string>("State")
                     .IsRequired()
@@ -897,49 +1027,57 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("state");
 
                 b.Property<string>("Story")
-                    .HasColumnType("text")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
                     .HasColumnName("story");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
                     .HasColumnName("title");
 
-                b.HasKey("SpecId", "Code")
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
                     .HasName("pk_spec_requirements");
+
+                b.HasIndex("SpecId", "Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_spec_requirements_spec_id_number");
 
                 b.ToTable("spec_requirements", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Specs.SpecTask", b =>
             {
-                b.Property<Guid>("SpecId")
+                b.Property<Guid>("Id")
                     .HasColumnType("uuid")
-                    .HasColumnName("spec_id");
-
-                b.Property<string>("Code")
-                    .HasMaxLength(8)
-                    .HasColumnType("character varying(8)")
-                    .HasColumnName("code");
+                    .HasColumnName("id");
 
                 b.Property<Guid?>("AssigneeId")
                     .HasColumnType("uuid")
                     .HasColumnName("assignee_id");
 
-                b.PrimitiveCollection<List<string>>("Covers")
+                b.PrimitiveCollection<List<Guid>>("CoveredRequirementIds")
                     .IsRequired()
-                    .HasColumnType("text[]")
-                    .HasColumnName("covers");
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("covered_requirement_ids");
 
                 b.Property<int?>("EstimateHours")
                     .HasColumnType("integer")
                     .HasColumnName("estimate_hours");
 
-                b.Property<string>("OwnerLogin")
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)")
-                    .HasColumnName("owner_login");
+                b.Property<string>("Notes")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("notes");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
 
                 b.Property<int>("Position")
                     .HasColumnType("integer")
@@ -950,6 +1088,10 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(300)")
                     .HasColumnName("pull_request");
 
+                b.Property<Guid>("SpecId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("spec_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -958,17 +1100,37 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
                     .HasColumnName("title");
 
-                b.HasKey("SpecId", "Code")
+                b.HasKey("Id")
                     .HasName("pk_spec_tasks");
 
                 b.HasIndex("AssigneeId")
                     .HasDatabaseName("ix_spec_tasks_assignee_id");
 
+                b.HasIndex("SpecId", "Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_spec_tasks_spec_id_number");
+
                 b.ToTable("spec_tasks", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Persistence.Specs.SpecCounter", b =>
+            {
+                b.Property<Guid>("SpaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("space_id");
+
+                b.Property<int>("Last")
+                    .HasColumnType("integer")
+                    .HasColumnName("last");
+
+                b.HasKey("SpaceId")
+                    .HasName("pk_spec_counters");
+
+                b.ToTable("spec_counters", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Accounts.AccountLinkRequest", b =>
@@ -1136,6 +1298,50 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_spec_approvals_spec_id");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecChange", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("ChangedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_changes_changed_by_id");
+
+                b.HasOne("SddWiki.Domain.Specs.Spec", null)
+                    .WithMany("Changes")
+                    .HasForeignKey("SpecId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_changes_spec_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecCriterion", b =>
+            {
+                b.HasOne("SddWiki.Domain.Specs.SpecRequirement", null)
+                    .WithMany("Criteria")
+                    .HasForeignKey("RequirementId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_criteria_requirement_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecDesignVersion", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_design_versions_author_id");
+
+                b.HasOne("SddWiki.Domain.Specs.Spec", null)
+                    .WithMany("DesignVersions")
+                    .HasForeignKey("SpecId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_design_versions_spec_id");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Specs.SpecPhaseChange", b =>
             {
                 b.HasOne("SddWiki.Domain.Accounts.User", null)
@@ -1179,6 +1385,16 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_spec_tasks_spec_id");
             });
 
+        modelBuilder.Entity("SddWiki.Persistence.Specs.SpecCounter", b =>
+            {
+                b.HasOne("SddWiki.Domain.Spaces.Space", null)
+                    .WithMany()
+                    .HasForeignKey("SpaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_spec_counters_space_id");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Accounts.User", b =>
             {
                 b.Navigation("ExternalIdentities");
@@ -1198,11 +1414,20 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
             {
                 b.Navigation("Approvals");
 
+                b.Navigation("Changes");
+
+                b.Navigation("DesignVersions");
+
                 b.Navigation("PhaseChanges");
 
                 b.Navigation("Requirements");
 
                 b.Navigation("Tasks");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Specs.SpecRequirement", b =>
+            {
+                b.Navigation("Criteria");
             });
 #pragma warning restore 612, 618
     }

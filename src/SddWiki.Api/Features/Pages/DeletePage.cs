@@ -4,7 +4,6 @@ using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
-using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 
@@ -33,7 +32,6 @@ public static class DeletePage
             var now = clock.GetUtcNow();
             if (!found.Page.Delete(now).TryGet(out _, out failure))
                 return failure;
-            await db.SyncSpecsAsync(found.Page.SpaceId, [found.Page.Path], command.ActorId, now, cancellationToken);
             return Done.Value;
         }
     }

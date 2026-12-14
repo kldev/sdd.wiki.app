@@ -1,11 +1,3 @@
----
-title: "SPEC-01 Applicant tracking system: design"
-summary: Architecture, data model, API and the decisions behind the applicant tracking system.
-tags: [spec, ats, design]
----
-
-How we build what [requirements.md](requirements.md) asks for. Work items are in [tasks.md](tasks.md).
-
 ## Architecture
 
 - One .NET 11 service `ats-api` (ASP.NET Core minimal API, vertical slices) with a PostgreSQL database `ats`, behind PgBouncer like every service.

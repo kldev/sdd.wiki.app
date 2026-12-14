@@ -122,16 +122,31 @@ public static class ApiEndpoints
         public static string DownloadOf(Guid pageId) => $"{Of(pageId)}/download";
     }
 
-    /// <summary>Specs (SDD): folders specs/SPEC-NN-…/ with requirements, design and tasks; the key in paths is SPEC-07.</summary>
+    /// <summary>Specs (SDD): records in a space (not pages) with requirements, design and tasks; the key in paths is SPEC-07.</summary>
     public static class Specs
     {
         public const string List = Prefix + "/specs";
+        public const string Create = Spaces.ByKey + "/specs";
         public const string ByKey = Spaces.ByKey + "/specs/{specKey}";
         public const string Phase = ByKey + "/phase";
         public const string Approvals = ByKey + "/approvals";
         public const string Decision = Approvals + "/{approvalId:guid}/decision";
+        public const string Owner = ByKey + "/owner";
+        public const string Requirements = ByKey + "/requirements";
+        public const string RequirementOrder = Requirements + "/order";
+        public const string Requirement = Requirements + "/{code}";
+        public const string Tasks = ByKey + "/tasks";
+        public const string Task = Tasks + "/{code}";
+        public const string TaskStatus = Task + "/status";
+        public const string Design = ByKey + "/design";
+        public const string DesignVersions = Design + "/versions";
+        public const string DesignVersion = DesignVersions + "/{number:int}";
+        public const string Export = ByKey + "/export";
+        public const string ExportFile = Export + "/{file}";
 
         public static string ListOf(string? space = null) => space is null ? List : $"{List}?space={Uri.EscapeDataString(space)}";
+
+        public static string CreateIn(string spaceKey) => $"{Spaces.Of(spaceKey)}/specs";
 
         public static string Of(string spaceKey, string specKey) => $"{Spaces.Of(spaceKey)}/specs/{specKey}";
 
@@ -141,6 +156,39 @@ public static class ApiEndpoints
 
         public static string DecisionOf(string spaceKey, string specKey, Guid approvalId) =>
             $"{ApprovalsOf(spaceKey, specKey)}/{approvalId}/decision";
+
+        public static string OwnerOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/owner";
+
+        public static string RequirementsOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/requirements";
+
+        public static string RequirementOf(string spaceKey, string specKey, string code) => $"{RequirementsOf(spaceKey, specKey)}/{code}";
+
+        public static string RequirementOrderOf(string spaceKey, string specKey) => $"{RequirementsOf(spaceKey, specKey)}/order";
+
+        public static string TasksOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/tasks";
+
+        public static string TaskOf(string spaceKey, string specKey, string code) => $"{TasksOf(spaceKey, specKey)}/{code}";
+
+        public static string TaskStatusOf(string spaceKey, string specKey, string code) => $"{TaskOf(spaceKey, specKey, code)}/status";
+
+        public static string DesignOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/design";
+
+        public static string DesignVersionOf(string spaceKey, string specKey, int number) =>
+            $"{DesignOf(spaceKey, specKey)}/versions/{number}";
+
+        public static string ExportOf(string spaceKey, string specKey, string? file = null) =>
+            file is null ? $"{Of(spaceKey, specKey)}/export" : $"{Of(spaceKey, specKey)}/export/{file}";
+    }
+
+    /// <summary>People search for pickers (approver, task assignee): who can see a space.</summary>
+    public static class People
+    {
+        public const string Search = Prefix + "/people";
+
+        public static string For(string space, string? query = null) =>
+            query is null
+                ? $"{Search}?space={Uri.EscapeDataString(space)}"
+                : $"{Search}?space={Uri.EscapeDataString(space)}&query={Uri.EscapeDataString(query)}";
     }
 
     public static class Search

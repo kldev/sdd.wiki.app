@@ -1,11 +1,3 @@
----
-title: "SPEC-03 Mobile task app: design"
-summary: Architecture, offline sync, data model, API and decisions of the mobile task app.
-tags: [spec, mobile, design]
----
-
-How we build what [requirements.md](requirements.md) asks for. Work items are in [tasks.md](tasks.md).
-
 ## Architecture
 
 - A React Native app (one code base for Android and iOS) with a local SQLite database on the device.

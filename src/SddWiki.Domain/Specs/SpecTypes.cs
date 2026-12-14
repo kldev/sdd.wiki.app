@@ -44,3 +44,28 @@ public enum ApprovalDecision
     Approve,
     Reject,
 }
+
+/// <summary>Where a change came from: the SDD screen, an agent through MCP, or the development seed.</summary>
+public enum ChangeSource
+{
+    Web,
+    Mcp,
+    Seed,
+}
+
+/// <summary>What a <see cref="SpecChange"/> records.</summary>
+public enum SpecChangeKind
+{
+    Created,
+    HeaderEdited,
+    OwnerChanged,
+    RequirementAdded,
+    RequirementEdited,
+    RequirementRemoved,
+    RequirementsReordered,
+    TaskAdded,
+    TaskEdited,
+    TaskStatus,
+    TaskRemoved,
+    DesignSaved,
+}

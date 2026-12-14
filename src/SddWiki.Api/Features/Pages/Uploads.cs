@@ -11,7 +11,6 @@ using SddWiki.Domain;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
-using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 
@@ -208,7 +207,6 @@ public static class Uploads
             // a page saved by someone else meanwhile makes the whole upload a conflict: upload again to see the new plan
             if (!(await db.SaveVersionAsync(0, cancellationToken)).TryGet(out _, out failure))
                 return failure;
-            await db.SyncSpecsAsync(space.Id, plan.Select(p => p.TargetPath), command.AuthorId, now, cancellationToken);
             return results;
         }
 

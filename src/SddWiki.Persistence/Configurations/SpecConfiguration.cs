@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SddWiki.Domain.Accounts;
-using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
+using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Persistence.Configurations;
 
@@ -14,19 +14,19 @@ internal sealed class SpecConfiguration : IEntityTypeConfiguration<Spec>
         builder.ToTable("specs");
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
-        builder.Property(s => s.Folder).HasMaxLength(ContentPath.MaxLength);
-        builder.Property(s => s.FolderKey).HasMaxLength(ContentPath.MaxLength);
-        builder.Property(s => s.Key).HasMaxLength(16);
+        builder.Ignore(s => s.Key);
+        builder.Ignore(s => s.DesignChangedAfterApproval);
         builder.Property(s => s.Title).HasMaxLength(Spec.TitleMaxLength);
+        builder.Property(s => s.Summary).HasMaxLength(Spec.SummaryMaxLength);
         builder.Property(s => s.Phase).HasConversion<string>().HasMaxLength(16);
-        // one spec per folder; the key too, so SPEC-07 names one spec in a space
-        builder.HasIndex(s => new { s.SpaceId, s.FolderKey }).IsUnique();
-        builder.HasIndex(s => new { s.SpaceId, s.Key }).IsUnique();
-        builder.Ignore(s => s.FilesMissing);
+        // two transactions changing the same spec: the second one fails instead of overwriting the first
+        builder.Property(s => s.Revision).IsConcurrencyToken();
+        // SPEC-07 names one spec in a space
+        builder.HasIndex(s => new { s.SpaceId, s.Number }).IsUnique();
         builder.HasOne<Space>().WithMany().HasForeignKey(s => s.SpaceId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.OwnerId).OnDelete(DeleteBehavior.Restrict);
 
-        // requirements, tasks, approvals and phase changes are part of the spec aggregate, kept in private lists
+        // everything below is part of the spec aggregate, kept in private lists
         builder.HasMany(s => s.Requirements).WithOne().HasForeignKey(r => r.SpecId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(s => s.Requirements).HasField("_requirements").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(s => s.Tasks).WithOne().HasForeignKey(t => t.SpecId).OnDelete(DeleteBehavior.Cascade);
@@ -35,6 +35,10 @@ internal sealed class SpecConfiguration : IEntityTypeConfiguration<Spec>
         builder.Navigation(s => s.Approvals).HasField("_approvals").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(s => s.PhaseChanges).WithOne().HasForeignKey(c => c.SpecId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(s => s.PhaseChanges).HasField("_phaseChanges").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(s => s.DesignVersions).WithOne().HasForeignKey(v => v.SpecId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(s => s.DesignVersions).HasField("_designVersions").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(s => s.Changes).WithOne().HasForeignKey(c => c.SpecId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(s => s.Changes).HasField("_changes").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -43,13 +47,29 @@ internal sealed class SpecRequirementConfiguration : IEntityTypeConfiguration<Sp
     public void Configure(EntityTypeBuilder<SpecRequirement> builder)
     {
         builder.ToTable("spec_requirements");
-        builder.HasKey(r => new { r.SpecId, r.Code });
-        builder.Property(r => r.Code).HasMaxLength(8);
-        builder.Property(r => r.Title).HasMaxLength(Spec.ItemTitleMaxLength);
-        builder.PrimitiveCollection(r => r.Criteria);
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
+        builder.Ignore(r => r.Code);
+        builder.HasIndex(r => new { r.SpecId, r.Number }).IsUnique();
+        builder.Property(r => r.Title).HasMaxLength(Spec.TitleMaxLength);
+        builder.Property(r => r.Story).HasMaxLength(Spec.StoryMaxLength);
         builder.Property(r => r.Hash).HasMaxLength(64);
         builder.Property(r => r.ApprovedHash).HasMaxLength(64);
         builder.Property(r => r.State).HasConversion<string>().HasMaxLength(16);
+        builder.HasMany(r => r.Criteria).WithOne().HasForeignKey(c => c.RequirementId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.Criteria).HasField("_criteria").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class SpecCriterionConfiguration : IEntityTypeConfiguration<SpecCriterion>
+{
+    public void Configure(EntityTypeBuilder<SpecCriterion> builder)
+    {
+        builder.ToTable("spec_criteria");
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
+        builder.HasIndex(c => new { c.RequirementId, c.Number }).IsUnique();
+        builder.Property(c => c.Text).HasMaxLength(Spec.CriterionMaxLength);
     }
 }
 
@@ -58,14 +78,18 @@ internal sealed class SpecTaskConfiguration : IEntityTypeConfiguration<SpecTask>
     public void Configure(EntityTypeBuilder<SpecTask> builder)
     {
         builder.ToTable("spec_tasks");
-        builder.HasKey(t => new { t.SpecId, t.Code });
-        builder.Property(t => t.Code).HasMaxLength(8);
-        builder.Property(t => t.Title).HasMaxLength(Spec.ItemTitleMaxLength);
+        builder.HasKey(t => t.Id);
+        builder.Property(t => t.Id).ValueGeneratedNever();
+        builder.Ignore(t => t.Code);
+        builder.HasIndex(t => new { t.SpecId, t.Number }).IsUnique();
+        builder.Property(t => t.Title).HasMaxLength(Spec.TitleMaxLength);
+        builder.Property(t => t.Notes).HasMaxLength(Spec.NotesMaxLength);
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(16);
-        builder.Property(t => t.OwnerLogin).HasMaxLength(Spec.OwnerLoginMaxLength);
-        builder.PrimitiveCollection(t => t.Covers);
         builder.Property(t => t.PullRequest).HasMaxLength(Spec.PullRequestMaxLength);
-        // an account is never deleted, but the file may name one that is not there: no hard link needed beyond SetNull
+        // requirement ids inside the same spec; removing a requirement takes it out of the list in the domain
+        builder.PrimitiveCollection(t => t.CoveredRequirementIds);
+        // "tasks assigned to me"
+        builder.HasIndex(t => t.AssigneeId);
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.AssigneeId).OnDelete(DeleteBehavior.SetNull);
     }
 }
@@ -97,5 +121,42 @@ internal sealed class SpecPhaseChangeConfiguration : IEntityTypeConfiguration<Sp
         builder.Property(c => c.FromPhase).HasConversion<string>().HasMaxLength(16);
         builder.Property(c => c.ToPhase).HasConversion<string>().HasMaxLength(16);
         builder.HasOne<User>().WithMany().HasForeignKey(c => c.ChangedById).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SpecDesignVersionConfiguration : IEntityTypeConfiguration<SpecDesignVersion>
+{
+    public void Configure(EntityTypeBuilder<SpecDesignVersion> builder)
+    {
+        builder.ToTable("spec_design_versions");
+        builder.HasKey(v => new { v.SpecId, v.Number });
+        builder.Property(v => v.Note).HasMaxLength(Spec.NoteMaxLength);
+        builder.HasOne<User>().WithMany().HasForeignKey(v => v.AuthorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SpecChangeConfiguration : IEntityTypeConfiguration<SpecChange>
+{
+    public void Configure(EntityTypeBuilder<SpecChange> builder)
+    {
+        builder.ToTable("spec_changes");
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
+        builder.Property(c => c.Kind).HasConversion<string>().HasMaxLength(32);
+        builder.Property(c => c.Target).HasMaxLength(32);
+        builder.Property(c => c.Summary).HasMaxLength(SpecChange.SummaryMaxLength);
+        builder.Property(c => c.Source).HasConversion<string>().HasMaxLength(8);
+        builder.HasIndex(c => new { c.SpecId, c.ChangedAt });
+        builder.HasOne<User>().WithMany().HasForeignKey(c => c.ChangedById).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SpecCounterConfiguration : IEntityTypeConfiguration<SpecCounter>
+{
+    public void Configure(EntityTypeBuilder<SpecCounter> builder)
+    {
+        builder.ToTable("spec_counters");
+        builder.HasKey(c => c.SpaceId);
+        builder.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
     }
 }

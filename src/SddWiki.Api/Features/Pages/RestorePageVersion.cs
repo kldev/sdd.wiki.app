@@ -5,7 +5,6 @@ using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
-using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 
@@ -48,7 +47,6 @@ public static class RestorePageVersion
             db.PageVersions.Add(version);
             if (!(await db.SaveVersionAsync(baseVersion, cancellationToken)).TryGet(out _, out failure))
                 return failure;
-            await db.SyncSpecsAsync(found.Page.SpaceId, [found.Page.Path], command.AuthorId, version.CreatedAt, cancellationToken);
             return new SavePage.Response(version.Number, true);
         }
     }

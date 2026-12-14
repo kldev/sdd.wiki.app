@@ -1,11 +1,4 @@
----
-title: "SPEC-02 Customer relationship management: design"
-summary: Draft architecture, data model and API of the sales CRM - written while the requirements wait for approval.
-tags: [spec, crm, design]
----
-
-Draft. The requirements in [requirements.md](requirements.md) are waiting for approval; this design follows them and
-will be reviewed once they are approved. Work items are in [tasks.md](tasks.md).
+Draft, written while the requirements wait for approval; it will be reviewed once they are approved.
 
 ## Architecture
 

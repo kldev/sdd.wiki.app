@@ -6,7 +6,6 @@ using SddWiki.Domain;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
-using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 
@@ -57,7 +56,6 @@ public static class CreatePage
             db.Pages.Add(pair.Page);
             db.PageVersions.Add(pair.Version);
             await db.DropFoldersAboveAsync(found.Space.Id, pair.Page.Path, cancellationToken);
-            await db.SyncSpecsAsync(found.Space.Id, [pair.Page.Path], command.AuthorId, edit.Now, cancellationToken);
             return pair.Page.Id;
         }
     }

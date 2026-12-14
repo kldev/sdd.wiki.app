@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SddWiki.Domain;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
@@ -14,9 +15,9 @@ namespace SddWiki.Persistence.Demo;
 /// <item>SPEC-03 mobile task app - Implementation; an approved requirement changed afterwards, so the spec is at
 /// version 2 and the tasks covering it are marked for review.</item>
 /// </list>
-/// Pages go in through the domain and <see cref="SpecSync"/>, phases and approvals through the <see cref="Spec"/>
-/// aggregate - the same steps as in the editor and the spec screen. A spec whose requirements.md is already there is
-/// left as it is. Markdown files in Demo/Prj, embedded as demo/prj/&lt;path&gt;.
+/// Everything goes through the <see cref="Spec"/> aggregate - the same methods as the API commands - with
+/// <see cref="ChangeSource.Seed"/> in the history. The text is in <see cref="ProjectSpecData"/>, the designs in
+/// Demo/Prj/designs (embedded as demo/prj/designs/&lt;file&gt;). A spec with the same title already in PRJ is left as it is.
 /// </summary>
 public static class ProjectSpecs
 {
@@ -28,23 +29,10 @@ public static class ProjectSpecs
     public const string Crm = "SPEC-02";
     public const string MobileTasks = "SPEC-03";
 
-    private const string AtsFolder = "specs/SPEC-01-applicant-tracking-system";
-    private const string CrmFolder = "specs/SPEC-02-customer-relationship-management";
-    private const string MobileFolder = "specs/SPEC-03-mobile-task-app";
-
-    private sealed record DemoSpec(string Key, string Folder, string Owner, int DaysAgo);
-
-    private static readonly DemoSpec[] Specs =
-    [
-        new(Ats, AtsFolder, "pnair", 28),
-        new(Crm, CrmFolder, "lfischer", 6),
-        new(MobileTasks, MobileFolder, "tsilva", 60),
-    ];
-
     private static readonly DemoPage Index = new("index.md", "pnair", "Projects overview");
 
-    /// <summary>Every page path the seed writes, for tests and the console.</summary>
-    public static IReadOnlyList<string> PagePaths => [Index.Path, .. Specs.SelectMany(s => SpecFiles.All.Select(f => $"{s.Folder}/{f}"))];
+    /// <summary>The page the seed writes in PRJ (the specs are not pages).</summary>
+    public static IReadOnlyList<string> PagePaths => [Index.Path];
 
     internal static async Task<DemoSeedReport> SeedAsync(
         WikiDbContext db,
@@ -74,116 +62,131 @@ public static class ProjectSpecs
         );
 
         var contents = DemoSeed.ReadResources("demo/prj/");
-        var taken = await DemoSeed.TakenPathsAsync(db, space.Id, ct);
         var added = new List<string>();
         var skipped = new List<string>();
-        var specsAdded = new List<string>();
-
-        if (taken.Contains(ContentPath.Key(Index.Path)))
+        if ((await DemoSeed.TakenPathsAsync(db, space.Id, ct)).Contains(ContentPath.Key(Index.Path)))
             skipped.Add(Index.Path);
         else
         {
             DemoSeed.AddPage(db, space, Index.Path, contents.Content(Index.Path), people[Index.Author], Index.Note, now.AddDays(-61));
             added.Add(Index.Path);
         }
+        await db.SaveChangesAsync(ct);
 
-        foreach (var demo in Specs)
+        var specsAdded = new List<string>();
+        var demo = new Demo(db, space, people, ownerId, contents, now);
+        if (await demo.CreateAsync(ProjectSpecData.Ats, 28, ct) is { } ats)
         {
-            var paths = SpecFiles.All.Select(f => $"{demo.Folder}/{f}").ToList();
-            if (taken.Contains(ContentPath.Key($"{demo.Folder}/{SpecFiles.Requirements}")))
-            {
-                skipped.AddRange(paths);
-                continue;
-            }
-
-            var author = people[demo.Owner];
-            var written = now.AddDays(-demo.DaysAgo);
-            foreach (var path in paths)
-                DemoSeed.AddPage(db, space, path, contents.Content(path), author, "Spec written", written);
-            await db.SyncSpecsAsync(space.Id, paths, author, written, ct);
-            await db.SaveChangesAsync(ct);
-
-            var spec = await db
-                .Specs.Include(s => s.Requirements)
-                .Include(s => s.Tasks)
-                .Include(s => s.Approvals)
-                .SingleAsync(s => s.SpaceId == space.Id && s.Key == demo.Key, ct);
-            switch (demo.Key)
-            {
-                case Ats:
-                    Design(spec, author, ownerId, now);
-                    break;
-                case Crm:
-                    spec.RequestApproval(ownerId, author, now.AddDays(-2)).OrThrow($"{demo.Key} approval");
-                    break;
-                case MobileTasks:
-                    Implementation(spec, author, ownerId, now);
-                    await ChangeRequirementAsync(db, space, demo.Folder, contents, author, now.AddDays(-5), ct);
-                    break;
-            }
-            await db.SaveChangesAsync(ct);
-            added.AddRange(paths);
-            specsAdded.Add(demo.Key);
+            demo.Approve(ats, 26, rejectFirst: true);
+            demo.Phase(ats, SpecPhase.Design, 20);
+            specsAdded.Add(ats.Key);
+        }
+        if (await demo.CreateAsync(ProjectSpecData.Crm, 6, ct) is { } crm)
+        {
+            crm.RequestApproval(demo.Edit(crm, crm.OwnerId, 2), ownerId).OrThrow("CRM approval");
+            specsAdded.Add(crm.Key);
+        }
+        if (await demo.CreateAsync(ProjectSpecData.MobileTasks, 60, ct) is { } mobile)
+        {
+            demo.Approve(mobile, 58, rejectFirst: false);
+            demo.Phase(mobile, SpecPhase.Design, 56);
+            var design = mobile.RequestApproval(demo.Edit(mobile, mobile.OwnerId, 50), ownerId).OrThrow("mobile design approval");
+            mobile
+                .Decide(design.Id, ownerId, ApprovalDecision.Approve, "Outbox plus revisions is fine.", now.AddDays(-49))
+                .OrThrow("mobile design");
+            demo.Phase(mobile, SpecPhase.Tasks, 48);
+            demo.Phase(mobile, SpecPhase.Implementation, 45);
+            // after the approval: R3 keeps both versions on a conflict instead of the last change, R3.4 is new
+            var revised = ProjectSpecData.MobileOfflineRevised;
+            CriterionText[] criteria = [.. revised.Criteria.Select((text, i) => new CriterionText(i < 3 ? i + 1 : null, text))];
+            mobile
+                .EditRequirement(demo.Edit(mobile, mobile.OwnerId, 5), "R3", new RequirementText(revised.Title, revised.Story, criteria))
+                .OrThrow("mobile R3");
+            specsAdded.Add(mobile.Key);
         }
 
         await db.SaveChangesAsync(ct);
         return new DemoSeedReport(space.Key, created, added, skipped, specsAdded);
     }
 
-    // rejected once with a comment, approved after the answer, then moved to Design
-    private static void Design(Spec spec, Guid ownerOfSpec, Guid approver, DateTimeOffset now)
-    {
-        var first = spec.RequestApproval(approver, ownerOfSpec, now.AddDays(-26)).OrThrow("SPEC-01 approval");
-        spec.Decide(
-                first.Id,
-                approver,
-                ApprovalDecision.Reject,
-                "Please confirm the list of rejection reasons (R3.3) with HR before I sign this off.",
-                now.AddDays(-25)
-            )
-            .OrThrow("SPEC-01 rejection");
-        var second = spec.RequestApproval(approver, ownerOfSpec, now.AddDays(-22)).OrThrow("SPEC-01 approval");
-        spec.Decide(second.Id, approver, ApprovalDecision.Approve, "HR confirmed the reasons. Approved.", now.AddDays(-21))
-            .OrThrow("SPEC-01 approval decision");
-        spec.ChangePhase(SpecPhase.Design, ownerOfSpec, now.AddDays(-20)).OrThrow("SPEC-01 phase");
-    }
-
-    // requirements and design approved, then Tasks and Implementation
-    private static void Implementation(Spec spec, Guid ownerOfSpec, Guid approver, DateTimeOffset now)
-    {
-        var requirements = spec.RequestApproval(approver, ownerOfSpec, now.AddDays(-58)).OrThrow("SPEC-03 approval");
-        spec.Decide(requirements.Id, approver, ApprovalDecision.Approve, null, now.AddDays(-57)).OrThrow("SPEC-03 approval decision");
-        spec.ChangePhase(SpecPhase.Design, ownerOfSpec, now.AddDays(-56)).OrThrow("SPEC-03 phase");
-        var design = spec.RequestApproval(approver, ownerOfSpec, now.AddDays(-50)).OrThrow("SPEC-03 design approval");
-        spec.Decide(design.Id, approver, ApprovalDecision.Approve, "Outbox plus revisions is fine.", now.AddDays(-49))
-            .OrThrow("SPEC-03 design decision");
-        spec.ChangePhase(SpecPhase.Tasks, ownerOfSpec, now.AddDays(-48)).OrThrow("SPEC-03 phase");
-        spec.ChangePhase(SpecPhase.Implementation, ownerOfSpec, now.AddDays(-45)).OrThrow("SPEC-03 phase");
-    }
-
-    // a new version of requirements.md after the approval: R3.3 changed, R3.4 added
-    private static async Task ChangeRequirementAsync(
+    private sealed class Demo(
         WikiDbContext db,
         Space space,
-        string folder,
+        IReadOnlyDictionary<string, Guid> people,
+        Guid ownerId,
         Dictionary<string, string> contents,
-        Guid author,
-        DateTimeOffset at,
-        CancellationToken ct
+        DateTimeOffset now
     )
     {
-        var path = $"{folder}/{SpecFiles.Requirements}";
-        var key = ContentPath.Key(path);
-        var page = await db.Pages.SingleAsync(p => p.SpaceId == space.Id && p.PathKey == key, ct);
-        var edit = new PageEdit(
-            contents.Content("revisions/SPEC-03-requirements-v2.md"),
-            "R3.3: keep both versions on a conflict instead of the last change; R3.4 added",
-            author,
-            at
-        );
-        var saved = page.Save(page.CurrentVersion, page.Content, space.Key, edit).OrThrow(path);
-        if (saved.NewVersion is { } version)
-            db.PageVersions.Add(version);
-        await db.SyncSpecsAsync(space.Id, [path], author, at, ct);
+        public SpecEdit Edit(Spec spec, Guid actorId, int daysAgo) => new(spec.Revision, actorId, now.AddDays(-daysAgo), ChangeSource.Seed);
+
+        /// <summary>The spec with its requirements, design and tasks, written by its owner; null when PRJ already has it.</summary>
+        public async Task<Spec?> CreateAsync(DemoSpecText text, int daysAgo, CancellationToken ct)
+        {
+            if (await db.Specs.AnyAsync(s => s.SpaceId == space.Id && s.Title == text.Title, ct))
+                return null;
+            var author = people[text.Owner];
+            var number = await db.NextSpecNumberAsync(space.Id, ct);
+            var spec = Spec.Create(space.Id, number, text.Title, text.Summary, author, now.AddDays(-daysAgo), ChangeSource.Seed)
+                .OrThrow(text.Title);
+            db.Specs.Add(spec);
+            foreach (var requirement in text.Requirements)
+                spec.AddRequirement(
+                        Edit(spec, author, daysAgo),
+                        new RequirementText(
+                            requirement.Title,
+                            requirement.Story,
+                            [.. requirement.Criteria.Select(c => new CriterionText(null, c))]
+                        )
+                    )
+                    .OrThrow($"{text.Title} requirement");
+            spec.SaveDesign(Edit(spec, author, daysAgo - 1), contents.Content($"designs/{text.DesignFile}"), "First draft")
+                .OrThrow($"{text.Title} design");
+            foreach (var task in text.Tasks)
+                spec.AddTask(
+                        Edit(spec, author, daysAgo - 1),
+                        new TaskFields(
+                            task.Title,
+                            null,
+                            task.Status,
+                            people[task.Owner],
+                            task.Hours,
+                            task.PullRequest,
+                            [.. task.Covers.Split(',', StringSplitOptions.TrimEntries)]
+                        )
+                    )
+                    .OrThrow($"{text.Title} task");
+            return spec;
+        }
+
+        /// <summary>The owner of the spec asks the instance owner; a first request can be rejected with a comment.</summary>
+        public void Approve(Spec spec, int daysAgo, bool rejectFirst)
+        {
+            if (rejectFirst)
+            {
+                var first = spec.RequestApproval(Edit(spec, spec.OwnerId, daysAgo), ownerId).OrThrow($"{spec.Key} approval");
+                spec.Decide(
+                        first.Id,
+                        ownerId,
+                        ApprovalDecision.Reject,
+                        "Please confirm the list of rejection reasons (R3.3) with HR before I sign this off.",
+                        now.AddDays(-daysAgo + 1)
+                    )
+                    .OrThrow($"{spec.Key} rejection");
+                daysAgo -= 4;
+            }
+            var request = spec.RequestApproval(Edit(spec, spec.OwnerId, daysAgo), ownerId).OrThrow($"{spec.Key} approval");
+            spec.Decide(
+                    request.Id,
+                    ownerId,
+                    ApprovalDecision.Approve,
+                    rejectFirst ? "HR confirmed the reasons. Approved." : null,
+                    now.AddDays(-daysAgo + 1)
+                )
+                .OrThrow($"{spec.Key} approval decision");
+        }
+
+        public void Phase(Spec spec, SpecPhase to, int daysAgo) =>
+            spec.ChangePhase(Edit(spec, spec.OwnerId, daysAgo), to).OrThrow($"{spec.Key} phase {to}");
     }
 }

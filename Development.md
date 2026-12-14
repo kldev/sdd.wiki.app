@@ -110,7 +110,8 @@ dotnet run --project src/SddWiki.Migrator -- --seed
 A wiki to click through instead of an empty instance: two spaces, both visible to everyone.
 
 - **IT** ("IT department"): sixteen pages of an internal IT department wiki.
-- **PRJ** ("Projects"): three fully written specs for the Specs (SDD) screen, each in another phase.
+- **PRJ** ("Projects"): an overview page and three fully written specs for the Specs (SDD) screen, each in another
+  phase.
 
 ```bash
 dotnet run --project src/SddWiki.Migrator -- --seed-demo
@@ -124,7 +125,7 @@ dotnet run --project src/SddWiki.Migrator -- --seed-demo
   .NET, Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, and a
   React + TanStack Start (SSR) starter. They link to each other, have front matter (title, summary, tags) and are
   found by search.
-- PRJ specs (`specs/SPEC-NN-name/` with requirements.md, design.md and tasks.md):
+- PRJ specs (records in the space, not pages - edited on the Specs screen, exported as Markdown):
 
   | Spec | Phase | What it shows |
   |---|---|---|
@@ -132,12 +133,14 @@ dotnet run --project src/SddWiki.Migrator -- --seed-demo
   | SPEC-02 Customer relationship management | Requirements | an approval asked of the owner, still pending: sign in as `owner` to decide it |
   | SPEC-03 Mobile task app | Implementation | an approved requirement (R3) changed afterwards: version 2, tasks T4 and T5 marked for review, some tasks done |
 
-  Phases and approvals go through the same rules as the spec screen; the dates are spread over the last two months.
-- It can run again: a space, a page or a spec whose requirements.md is already there is left as it is, so your
-  edits stay. A demo page you deleted comes back on the next run.
+  Requirements, design, tasks, phases and approvals go through the same rules as the spec screen, marked "seed" in
+  the spec history; the dates are spread over the last two months.
+- It can run again: a space, a page or a spec with the same title in PRJ is left as it is, so your edits stay. A demo
+  page or spec you deleted comes back on the next run.
 - Development only, like `--seed`: outside Development it exits with code 3 and adds nothing.
 - The pages are Markdown files in `src/SddWiki.Persistence/Demo/It/` and `Demo/Prj/`, embedded in the assembly; the
-  lists of pages, authors and phases are in `ItWiki.cs` and `ProjectSpecs.cs`.
+  lists of pages and authors are in `ItWiki.cs`. The spec text is in `ProjectSpecData.cs`, their designs in
+  `Demo/Prj/designs/`, the phases and approvals in `ProjectSpecs.cs`.
 
 ## Everyday tasks
 

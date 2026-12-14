@@ -108,7 +108,6 @@ public sealed class DemoSeedTests(ApiFactory api)
 
         var ats = specs[ProjectSpecs.Ats];
         Assert.Equal(("Applicant tracking system", SpecPhase.Design, 1), (ats.Title, ats.Phase, ats.Version));
-        Assert.False(ats.FilesMissing);
         Assert.Equal((6, 8), (ats.Requirements.Count, ats.Tasks.Count));
         Assert.All(ats.Requirements, r => Assert.Equal(RequirementState.Approved, r.State));
         Assert.Equal([ApprovalStatus.Rejected, ApprovalStatus.Approved], ats.Approvals.OrderBy(a => a.RequestedAt).Select(a => a.Status));
@@ -133,7 +132,7 @@ public sealed class DemoSeedTests(ApiFactory api)
 
         // every requirement that is not a draft has a task
         Assert.All(specs.Values.SelectMany(s => s.Requirements.Where(r => r.State != RequirementState.Draft).Select(r => (s, r))), x =>
-            Assert.Contains(x.s.Tasks, t => t.Covers.Contains(x.r.Code))
+            Assert.Contains(x.s.Tasks, t => x.s.CoversOf(t).Contains(x.r.Code))
         );
     }
 
@@ -148,9 +147,7 @@ public sealed class DemoSeedTests(ApiFactory api)
     [InlineData("row level security", "database/row-level-security.md")]
     [InlineData("lateral", "database/sql-joins.md")]
     [InlineData("timestamptz", "database/postgresql.md")]
-    [InlineData("scorecard", "specs/SPEC-01-applicant-tracking-system/requirements.md")]
-    [InlineData("pipeline view", "specs/SPEC-02-customer-relationship-management/requirements.md")]
-    [InlineData("offline", "specs/SPEC-03-mobile-task-app/requirements.md")]
+    [InlineData("acceptance criteria", "index.md")]
     public async Task Search_finds_the_demo_pages(string typed, string expected)
     {
         await using var db = await SeededAsync();

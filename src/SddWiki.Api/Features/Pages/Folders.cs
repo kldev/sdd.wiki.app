@@ -8,7 +8,6 @@ using SddWiki.Domain;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
-using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 
@@ -109,7 +108,6 @@ public static class Folders
             foreach (var page in pages)
                 page.Delete(now);
             db.Folders.RemoveRange(folders);
-            await db.SyncSpecsAsync(spaceId, pages.Select(p => p.Path), command.ActorId, now, cancellationToken);
             return Done.Value;
         }
     }

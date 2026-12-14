@@ -1,47 +1,63 @@
 namespace SddWiki.Domain.Specs;
 
 /// <summary>
-/// A spec folder (aggregate root): what the three pages do not hold - phase, version, owner, approvals and the phase
-/// history - plus requirements and tasks read from the pages after every change (<see cref="Sync"/>). The text stays in
-/// the pages; nothing here is edited by hand except the phase and the approvals.
+/// A spec (aggregate root): requirements with acceptance criteria, the design, the tasks, the phase, approvals and the
+/// history of all of it. It belongs to a space but is not a page: nothing here is read from files. Every change goes
+/// through a method that checks the revision the caller read (<see cref="SpecEdit"/>), raises it and records a
+/// <see cref="SpecChange"/>.
 /// </summary>
 public sealed class Spec
 {
     public const int TitleMaxLength = 200;
+    public const int SummaryMaxLength = 1000;
     public const int CommentMaxLength = 1000;
-    public const int ItemTitleMaxLength = 500;
-    public const int OwnerLoginMaxLength = 32;
+    public const int StoryMaxLength = 2000;
+    public const int CriterionMaxLength = 1000;
+    public const int NotesMaxLength = 4000;
     public const int PullRequestMaxLength = 300;
+    public const int NoteMaxLength = 300;
+    public const int DesignMaxLength = 1024 * 1024;
+    public const int MaxEstimateHours = 999;
 
     private readonly List<SpecRequirement> _requirements = [];
     private readonly List<SpecTask> _tasks = [];
     private readonly List<SpecApproval> _approvals = [];
     private readonly List<SpecPhaseChange> _phaseChanges = [];
+    private readonly List<SpecDesignVersion> _designVersions = [];
+    private readonly List<SpecChange> _changes = [];
 
     private Spec() { } // EF Core
 
     public Guid Id { get; private init; }
     public Guid SpaceId { get; private init; }
 
-    /// <summary>The folder in the space, e.g. specs/SPEC-07-courier-route.</summary>
-    public string Folder { get; private set; } = "";
+    /// <summary>07 in SPEC-07; given by the server from the space's counter, never used twice.</summary>
+    public int Number { get; private init; }
 
-    /// <summary>Lower-case folder: one spec per folder.</summary>
-    public string FolderKey { get; private set; } = "";
-
-    /// <summary>SPEC-07, from the folder name; unique in the space.</summary>
-    public string Key { get; private init; } = "";
-
+    public string Key => KeyOf(Number);
     public string Title { get; private set; } = "";
+    public string? Summary { get; private set; }
     public SpecPhase Phase { get; private set; }
 
-    /// <summary>Starts at 1; grows when an approved requirement changes.</summary>
+    /// <summary>Starts at 1; grows when an approved requirement changes (once per round of changes).</summary>
     public int Version { get; private set; }
 
+    /// <summary>The version whose requirements were approved last; 0 before the first approval.</summary>
+    public int ApprovedVersion { get; private set; }
+
+    /// <summary>Grows with every change; the caller sends the one it read.</summary>
+    public int Revision { get; private set; }
+
     public Guid OwnerId { get; private set; }
-    public bool HasRequirements { get; private set; }
-    public bool HasDesign { get; private set; }
-    public bool HasTasks { get; private set; }
+    public int NextRequirementNumber { get; private set; }
+    public int NextTaskNumber { get; private set; }
+
+    /// <summary>The design (Markdown); null until someone writes it.</summary>
+    public string? DesignBody { get; private set; }
+
+    /// <summary>The number of the current design version; 0 without a design.</summary>
+    public int DesignNumber { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private init; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -49,98 +65,287 @@ public sealed class Spec
     public IReadOnlyList<SpecTask> Tasks => _tasks;
     public IReadOnlyList<SpecApproval> Approvals => _approvals;
     public IReadOnlyList<SpecPhaseChange> PhaseChanges => _phaseChanges;
+    public IReadOnlyList<SpecDesignVersion> DesignVersions => _designVersions;
+    public IReadOnlyList<SpecChange> Changes => _changes;
 
-    public bool FilesMissing => !HasRequirements || !HasDesign || !HasTasks;
+    public static string KeyOf(int number) => $"SPEC-{number:00}";
 
-    /// <summary>The first time one of the spec's pages appears; the person who wrote it owns the spec.</summary>
-    public static Spec Create(Guid spaceId, string folder, Guid ownerId, DateTimeOffset now) =>
-        new()
+    /// <summary>SPEC-07 → 7; null when it is not a spec key.</summary>
+    public static int? NumberOf(string? key) =>
+        key?.Trim().ToUpperInvariant() is { } k
+        && k.StartsWith("SPEC-", StringComparison.Ordinal)
+        && int.TryParse(k[5..], out var n)
+        && n > 0
+            ? n
+            : null;
+
+    /// <summary>A new spec in Requirements, version 1; the person who creates it owns it.</summary>
+    public static Result<Spec> Create(
+        Guid spaceId,
+        int number,
+        string title,
+        string? summary,
+        Guid ownerId,
+        DateTimeOffset now,
+        ChangeSource source = ChangeSource.Web
+    )
+    {
+        var problems = HeaderProblems(title, summary);
+        if (problems.Count > 0)
+            return Fail.Invalid(problems);
+        var spec = new Spec
         {
             Id = Guid.CreateVersion7(now),
             SpaceId = spaceId,
-            Folder = folder,
-            FolderKey = folder.ToLowerInvariant(),
-            Key = SpecFiles.KeyOf(folder),
-            Title = SpecFiles.TitleFromFolder(folder),
+            Number = number,
+            Title = title.Trim(),
+            Summary = Optional(summary),
             Phase = SpecPhase.Requirements,
             Version = 1,
+            Revision = 1,
             OwnerId = ownerId,
+            NextRequirementNumber = 1,
+            NextTaskNumber = 1,
             CreatedAt = now,
             UpdatedAt = now,
         };
-
-    /// <summary>
-    /// Reads requirements and tasks again from the pages (null = the page is not there). An approved requirement whose
-    /// text changed becomes Changed and the spec gets a new version; a pending approval of the requirements becomes
-    /// Outdated as soon as their text changes. Task owners are matched to accounts by login.
-    /// </summary>
-    public void Sync(
-        string? requirements,
-        string? tasks,
-        bool hasDesign,
-        IReadOnlyDictionary<string, Guid> accountsByLogin,
-        DateTimeOffset now
-    )
-    {
-        HasRequirements = requirements is not null;
-        HasDesign = hasDesign;
-        HasTasks = tasks is not null;
-
-        var parsed = SpecParser.Requirements(requirements ?? "");
-        Title = Cut(parsed.Title ?? SpecFiles.TitleFromFolder(Folder), TitleMaxLength);
-        var textChanged = SyncRequirements(parsed.Requirements);
-        if (textChanged)
-            foreach (var pending in _approvals.Where(a => a is { Phase: SpecPhase.Requirements, Status: ApprovalStatus.Pending }))
-                pending.MarkOutdated();
-
-        var parsedTasks = SpecParser.Tasks(tasks ?? "");
-        _tasks.RemoveAll(t => parsedTasks.All(p => p.Code != t.Code));
-        for (var i = 0; i < parsedTasks.Count; i++)
-        {
-            var task = parsedTasks[i];
-            var assignee = task.OwnerLogin is { } login && accountsByLogin.TryGetValue(login, out var id) ? id : (Guid?)null;
-            var existing = _tasks.SingleOrDefault(t => t.Code == task.Code);
-            if (existing is null)
-                _tasks.Add(SpecTask.Create(Id, task, assignee, i));
-            else
-                existing.Update(task, assignee, i);
-        }
-        UpdatedAt = now;
+        spec._changes.Add(SpecChange.Create(spec.Id, SpecChangeKind.Created, null, $"{spec.Key} created", source, ownerId, now));
+        return spec;
     }
 
-    private bool SyncRequirements(IReadOnlyList<ParsedRequirement> parsed)
+    // ---- header ----
+
+    public Result<Done> EditHeader(SpecEdit edit, string title, string? summary)
     {
-        var changed = _requirements.RemoveAll(r => parsed.All(p => p.Code != r.Code)) > 0;
-        var newlyChanged = new List<SpecRequirement>();
-        for (var i = 0; i < parsed.Count; i++)
+        if (Stale(edit) is { } stale)
+            return stale;
+        var problems = HeaderProblems(title, summary);
+        if (problems.Count > 0)
+            return Fail.Invalid(problems);
+        Title = title.Trim();
+        Summary = Optional(summary);
+        Record(edit, SpecChangeKind.HeaderEdited, null, "Title and summary edited");
+        return Done.Value;
+    }
+
+    /// <summary>The caller checks that the new owner may edit the space.</summary>
+    public Result<Done> ChangeOwner(SpecEdit edit, Guid ownerId, string ownerName)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (ownerId == OwnerId)
+            return Done.Value;
+        OwnerId = ownerId;
+        Record(edit, SpecChangeKind.OwnerChanged, null, $"Owner: {ownerName}");
+        return Done.Value;
+    }
+
+    // ---- requirements ----
+
+    public Result<SpecRequirement> AddRequirement(SpecEdit edit, RequirementText text)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (RequirementProblems(text, null) is { Count: > 0 } problems)
+            return Fail.Invalid(problems);
+        var requirement = SpecRequirement.Create(Id, NextRequirementNumber++, _requirements.Count, text, edit.Now);
+        _requirements.Add(requirement);
+        OutdatePending(SpecPhase.Requirements);
+        Record(edit, SpecChangeKind.RequirementAdded, requirement.Code, $"{requirement.Code} added: {requirement.Title}");
+        return requirement;
+    }
+
+    /// <summary>
+    /// New text for a requirement and its criteria at once. An approved requirement whose text now differs from the
+    /// approved one becomes Changed; the first such change after an approval raises the version. Back to the approved
+    /// text, it is Approved again.
+    /// </summary>
+    public Result<SpecRequirement> EditRequirement(SpecEdit edit, string code, RequirementText text)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (FindRequirement(code) is not { } requirement)
+            return RequirementNotFound(code);
+        if (RequirementProblems(text, requirement) is { Count: > 0 } problems)
+            return Fail.Invalid(problems);
+
+        var before = requirement.Hash;
+        requirement.Update(text, edit.Now);
+        if (requirement.Hash == before)
+            return requirement;
+
+        if (requirement.ApprovedHash is { } approved)
         {
-            var requirement = parsed[i];
-            var existing = _requirements.SingleOrDefault(r => r.Code == requirement.Code);
-            if (existing is null)
+            if (requirement.Hash == approved)
+                requirement.BackToApproved();
+            else if (requirement.State == RequirementState.Approved)
             {
-                _requirements.Add(SpecRequirement.Create(Id, requirement, i));
-                changed = true;
-                continue;
-            }
-            changed |= existing.Hash != requirement.Hash;
-            if (existing.Update(requirement, i))
-                newlyChanged.Add(existing);
-        }
-        if (newlyChanged.Count > 0)
-        {
-            Version++;
-            foreach (var requirement in newlyChanged)
+                // the first change since the last approval opens a new version
+                if (Version == ApprovedVersion)
+                    Version++;
                 requirement.MarkChanged(Version);
+            }
         }
-        return changed;
+        OutdatePending(SpecPhase.Requirements);
+        Record(edit, SpecChangeKind.RequirementEdited, requirement.Code, $"{requirement.Code} edited");
+        return requirement;
     }
 
-    /// <summary>
-    /// One step forward, or back to any earlier phase. Into Design: the requirements of this version are approved and
-    /// none is a draft or changed. Into Done: every task is done and every requirement that is not a draft has a task.
-    /// </summary>
-    public Result<SpecPhaseChange> ChangePhase(SpecPhase to, Guid actorId, DateTimeOffset now)
+    /// <summary>A draft goes any time; an approved or changed requirement only while the spec is in Requirements.</summary>
+    public Result<Done> RemoveRequirement(SpecEdit edit, string code)
     {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (FindRequirement(code) is not { } requirement)
+            return RequirementNotFound(code);
+        if (requirement.State != RequirementState.Draft && Phase != SpecPhase.Requirements)
+            return Fail.Conflict(
+                new Problem(
+                    "spec.requirement_approved",
+                    null,
+                    $"{requirement.Code} was approved: move the spec back to Requirements before removing it."
+                )
+            );
+        _requirements.Remove(requirement);
+        foreach (var task in _tasks)
+            task.Uncover(requirement.Id);
+        Renumber(_requirements);
+        OutdatePending(SpecPhase.Requirements);
+        Record(edit, SpecChangeKind.RequirementRemoved, requirement.Code, $"{requirement.Code} removed: {requirement.Title}");
+        return Done.Value;
+    }
+
+    /// <summary>The order of the requirements; every code exactly once.</summary>
+    public Result<Done> ReorderRequirements(SpecEdit edit, IReadOnlyList<string> codes)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        var ordered = (codes ?? []).Select(FindRequirement).ToList();
+        if (ordered.Count != _requirements.Count || ordered.Any(r => r is null) || ordered.Distinct().Count() != ordered.Count)
+            return Fail.Invalid(new Problem("spec.order_invalid", "/codes", "Send every requirement code exactly once."));
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i]!.MoveTo(i);
+        Record(edit, SpecChangeKind.RequirementsReordered, null, "Requirements reordered");
+        return Done.Value;
+    }
+
+    // ---- tasks ----
+
+    /// <summary>The caller checks that the assignee can see the space.</summary>
+    public Result<SpecTask> AddTask(SpecEdit edit, TaskFields fields)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (TaskProblems(fields, out var covers) is { Count: > 0 } problems)
+            return Fail.Invalid(problems);
+        var position = _tasks.Count(t => t.Status == fields.Status);
+        var task = SpecTask.Create(Id, NextTaskNumber++, position, fields, covers);
+        _tasks.Add(task);
+        Record(edit, SpecChangeKind.TaskAdded, task.Code, $"{task.Code} added: {task.Title}");
+        return task;
+    }
+
+    public Result<SpecTask> EditTask(SpecEdit edit, string code, TaskFields fields)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (FindTask(code) is not { } task)
+            return TaskNotFound(code);
+        if (TaskProblems(fields, out var covers) is { Count: > 0 } problems)
+            return Fail.Invalid(problems);
+        var from = task.Status;
+        if (from != fields.Status)
+        {
+            task.MoveTo(fields.Status, _tasks.Count(t => t.Status == fields.Status));
+            Renumber(_tasks.Where(t => t.Status == from).OrderBy(t => t.Position).ToList());
+        }
+        task.Update(fields, covers);
+        Record(edit, SpecChangeKind.TaskEdited, task.Code, $"{task.Code} edited");
+        return task;
+    }
+
+    /// <summary>A move on the board: new status and, optionally, the place in that column (0 = top).</summary>
+    public Result<SpecTask> SetTaskStatus(SpecEdit edit, string code, SpecTaskStatus status, int? position)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (FindTask(code) is not { } task)
+            return TaskNotFound(code);
+        if (!Enum.IsDefined(status))
+            return Fail.Invalid(new Problem("spec.task_status_invalid", "/status", "Status: Todo, InProgress, Review or Done."));
+
+        var from = task.Status;
+        var column = _tasks.Where(t => t.Status == status && t != task).OrderBy(t => t.Position).ToList();
+        column.Insert(Math.Clamp(position ?? column.Count, 0, column.Count), task);
+        task.MoveTo(status, 0);
+        Renumber(column);
+        if (from != status)
+            Renumber(_tasks.Where(t => t.Status == from).OrderBy(t => t.Position).ToList());
+        Record(edit, SpecChangeKind.TaskStatus, task.Code, from == status ? $"{task.Code} moved" : $"{task.Code}: {from} → {status}");
+        return task;
+    }
+
+    public Result<Done> RemoveTask(SpecEdit edit, string code)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        if (FindTask(code) is not { } task)
+            return TaskNotFound(code);
+        _tasks.Remove(task);
+        Renumber(_tasks.Where(t => t.Status == task.Status).OrderBy(t => t.Position).ToList());
+        Record(edit, SpecChangeKind.TaskRemoved, task.Code, $"{task.Code} removed: {task.Title}");
+        return Done.Value;
+    }
+
+    /// <summary>A task covering a requirement that changed after its approval: someone should look at it again.</summary>
+    public bool NeedsReview(SpecTask task) =>
+        _requirements.Any(r => r.State == RequirementState.Changed && task.CoveredRequirementIds.Contains(r.Id));
+
+    /// <summary>The codes of the requirements a task covers, in the order of the requirements.</summary>
+    public IReadOnlyList<string> CoversOf(SpecTask task) =>
+        [.. _requirements.Where(r => task.CoveredRequirementIds.Contains(r.Id)).OrderBy(r => r.Position).Select(r => r.Code)];
+
+    // ---- design ----
+
+    /// <summary>A new version of the design; an empty body is allowed (the design is cleared, history stays).</summary>
+    public Result<SpecDesignVersion> SaveDesign(SpecEdit edit, string body, string? note)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
+        var text = (body ?? "").ReplaceLineEndings("\n");
+        var problems = new List<Problem>();
+        if (text.Length > DesignMaxLength)
+            problems.Add(new Problem("spec.design_too_long", "/body", $"At most {DesignMaxLength / 1024} KiB."));
+        if (Optional(note) is { Length: > NoteMaxLength })
+            problems.Add(new Problem("spec.note_too_long", "/note", $"At most {NoteMaxLength} characters."));
+        if (problems.Count > 0)
+            return Fail.Invalid(problems);
+
+        DesignNumber++;
+        DesignBody = text;
+        var version = SpecDesignVersion.Create(Id, DesignNumber, text, Optional(note), edit.ActorId, edit.Now);
+        _designVersions.Add(version);
+        Record(edit, SpecChangeKind.DesignSaved, $"design v{DesignNumber}", Optional(note) ?? $"Design v{DesignNumber} saved");
+        return version;
+    }
+
+    /// <summary>The design changed after the last approval of the design.</summary>
+    public bool DesignChangedAfterApproval =>
+        _approvals.Where(a => a is { Phase: SpecPhase.Design, Status: ApprovalStatus.Approved }).MaxBy(a => a.RequestedAt)
+            is { DesignNumber: { } approved }
+        && approved != DesignNumber;
+
+    // ---- phase and approvals ----
+
+    /// <summary>
+    /// One step forward, or back to any earlier phase. Into Design: at least one requirement, each with a criterion,
+    /// and the requirements of this version approved. Into Done: every task is done and every requirement that is not a
+    /// draft has a task.
+    /// </summary>
+    public Result<SpecPhaseChange> ChangePhase(SpecEdit edit, SpecPhase to)
+    {
+        if (Stale(edit) is { } stale)
+            return stale;
         if (!Enum.IsDefined(to))
             return Fail.Invalid(new Problem("spec.phase_invalid", "/phase", "Phase: Requirements, Design, Tasks, Implementation or Done."));
         if (to == Phase)
@@ -153,11 +358,20 @@ public sealed class Spec
         SpecApproval? approval = null;
         if (Phase == SpecPhase.Requirements && to == SpecPhase.Design)
         {
+            if (_requirements.Count == 0)
+                return Fail.Conflict(new Problem("spec.no_requirements", null, "Write the requirements first."));
+            var bare = _requirements.Where(r => r.Criteria.Count == 0).OrderBy(r => r.Position).Select(r => r.Code).ToList();
+            if (bare.Count > 0)
+                return Fail.Conflict(
+                    new Problem(
+                        "spec.criteria_missing",
+                        null,
+                        $"Every requirement needs an acceptance criterion: {string.Join(", ", bare)}."
+                    )
+                );
             approval = _approvals.LastOrDefault(a =>
                 a is { Phase: SpecPhase.Requirements, Status: ApprovalStatus.Approved } && a.SpecVersion == Version
             );
-            if (_requirements.Count == 0)
-                return Fail.Conflict(new Problem("spec.no_requirements", null, "Write the requirements first: requirements.md has none."));
             if (approval is null || _requirements.Any(r => r.State != RequirementState.Approved))
                 return Fail.Conflict(
                     new Problem(
@@ -170,42 +384,57 @@ public sealed class Spec
         if (to == SpecPhase.Done)
         {
             if (_tasks.Count == 0 || _tasks.Any(t => t.Status != SpecTaskStatus.Done))
-                return Fail.Conflict(new Problem("spec.tasks_open", null, "Every task in tasks.md must be Done first."));
+                return Fail.Conflict(new Problem("spec.tasks_open", null, "Every task must be Done first."));
             var uncovered = _requirements
-                .Where(r => r.State != RequirementState.Draft && !_tasks.Any(t => t.Covers.Contains(r.Code)))
+                .Where(r => r.State != RequirementState.Draft && !_tasks.Any(t => t.CoveredRequirementIds.Contains(r.Id)))
+                .OrderBy(r => r.Position)
                 .Select(r => r.Code)
                 .ToList();
             if (uncovered.Count > 0)
                 return Fail.Conflict(new Problem("spec.requirements_uncovered", null, $"No task covers {string.Join(", ", uncovered)}."));
         }
 
-        var change = SpecPhaseChange.Create(Id, Phase, to, actorId, approval?.Id, now);
+        var change = SpecPhaseChange.Create(Id, Phase, to, edit.ActorId, approval?.Id, edit.Now);
         _phaseChanges.Add(change);
         Phase = to;
-        UpdatedAt = now;
+        Touch(edit.Now);
         return change;
     }
 
     /// <summary>
     /// Asks a person to approve the current phase (Requirements or Design) in this version. A pending request for the
-    /// same phase is replaced: it becomes Outdated.
+    /// same phase is replaced: it becomes Outdated. The caller checks that the approver can see the space.
     /// </summary>
-    public Result<SpecApproval> RequestApproval(Guid approverId, Guid requestedById, DateTimeOffset now)
+    public Result<SpecApproval> RequestApproval(SpecEdit edit, Guid approverId)
     {
+        if (Stale(edit) is { } stale)
+            return stale;
         if (Phase is not (SpecPhase.Requirements or SpecPhase.Design))
             return Fail.Conflict(new Problem("spec.approval_phase", null, "Approvals are for the Requirements and the Design phase."));
         if (Phase == SpecPhase.Requirements && _requirements.Count == 0)
-            return Fail.Conflict(new Problem("spec.no_requirements", null, "Write the requirements first: requirements.md has none."));
+            return Fail.Conflict(new Problem("spec.no_requirements", null, "Write the requirements first."));
+        if (Phase == SpecPhase.Design && DesignBody is not { Length: > 0 })
+            return Fail.Conflict(new Problem("spec.no_design", null, "Write the design first."));
 
-        foreach (var pending in _approvals.Where(a => a.Phase == Phase && a.Status == ApprovalStatus.Pending))
-            pending.MarkOutdated();
-        var approval = SpecApproval.Create(Id, Phase, Version, approverId, requestedById, now);
+        OutdatePending(Phase);
+        var approval = SpecApproval.Create(
+            Id,
+            Phase,
+            Version,
+            Phase == SpecPhase.Design ? DesignNumber : null,
+            approverId,
+            edit.ActorId,
+            edit.Now
+        );
         _approvals.Add(approval);
-        UpdatedAt = now;
+        Touch(edit.Now);
         return approval;
     }
 
-    /// <summary>Only the person asked decides, once. Approving the requirements approves their current text.</summary>
+    /// <summary>
+    /// Only the person asked decides, once. No revision: the request names the version it is about, and a change of
+    /// the requirements in between makes it Outdated. Approving the requirements approves their current text.
+    /// </summary>
     public Result<SpecApproval> Decide(Guid approvalId, Guid deciderId, ApprovalDecision decision, string? comment, DateTimeOffset now)
     {
         var approval = _approvals.SingleOrDefault(a => a.Id == approvalId);
@@ -223,6 +452,8 @@ public sealed class Spec
                         : "The approval is already decided."
                 )
             );
+        if (!Enum.IsDefined(decision))
+            return Fail.Invalid(new Problem("spec.decision_invalid", "/decision", "Decision: Approve or Reject."));
         var text = (comment ?? "").Trim();
         if (decision == ApprovalDecision.Reject && text.Length == 0)
             return Fail.Invalid(new Problem("spec.comment_required", "/comment", "Say what to change when rejecting."));
@@ -231,202 +462,138 @@ public sealed class Spec
 
         approval.Decide(decision, text.Length == 0 ? null : text, now);
         if (decision == ApprovalDecision.Approve && approval.Phase == SpecPhase.Requirements)
+        {
             foreach (var requirement in _requirements)
                 requirement.Approve();
-        UpdatedAt = now;
+            ApprovedVersion = Version;
+        }
+        Touch(now);
         return approval;
     }
 
-    /// <summary>A task covering a requirement that changed after its approval: someone should look at it again.</summary>
-    public bool NeedsReview(SpecTask task) => _requirements.Any(r => r.State == RequirementState.Changed && task.Covers.Contains(r.Code));
+    // ---- helpers ----
 
-    internal static string Cut(string text, int max) => text.Length <= max ? text : text[..max];
-}
+    private Failure? Stale(SpecEdit edit) =>
+        edit.Revision == Revision
+            ? null
+            : (Failure?)
+                Fail.Conflict(
+                    new Problem(
+                        "spec.stale",
+                        "/revision",
+                        $"Someone changed {Key} in the meantime (revision {Revision}, you had {edit.Revision}): load it again."
+                    )
+                );
 
-/// <summary>A requirement read from requirements.md (part of <see cref="Spec"/>).</summary>
-public sealed class SpecRequirement
-{
-    private SpecRequirement() { } // EF Core
-
-    public Guid SpecId { get; private init; }
-    public string Code { get; private init; } = "";
-    public int Position { get; private set; }
-    public string Title { get; private set; } = "";
-    public string? Story { get; private set; }
-    public List<string> Criteria { get; private set; } = [];
-    public string Hash { get; private set; } = "";
-
-    /// <summary>The hash of the text that was approved; null until the first approval.</summary>
-    public string? ApprovedHash { get; private set; }
-
-    public RequirementState State { get; private set; }
-
-    /// <summary>The spec version in which the approved text changed.</summary>
-    public int? ChangedInVersion { get; private set; }
-
-    internal static SpecRequirement Create(Guid specId, ParsedRequirement parsed, int position)
+    private void Touch(DateTimeOffset now)
     {
-        var requirement = new SpecRequirement
-        {
-            SpecId = specId,
-            Code = parsed.Code,
-            State = RequirementState.Draft,
-        };
-        requirement.Update(parsed, position);
-        return requirement;
+        Revision++;
+        UpdatedAt = now;
     }
 
-    /// <summary>New text; true when an approved requirement just changed (the spec then raises its version).</summary>
-    internal bool Update(ParsedRequirement parsed, int position)
+    private void Record(SpecEdit edit, SpecChangeKind kind, string? target, string summary)
     {
-        Position = position;
-        Title = Spec.Cut(parsed.Title, Spec.ItemTitleMaxLength);
-        Story = parsed.Story;
-        Criteria = [.. parsed.Criteria];
-        Hash = parsed.Hash;
-        if (ApprovedHash is null)
-            return false;
-        if (State == RequirementState.Changed && Hash == ApprovedHash)
+        _changes.Add(SpecChange.Create(Id, kind, target, summary, edit.Source, edit.ActorId, edit.Now));
+        Touch(edit.Now);
+    }
+
+    private void OutdatePending(SpecPhase phase)
+    {
+        foreach (var pending in _approvals.Where(a => a.Phase == phase && a.Status == ApprovalStatus.Pending))
+            pending.MarkOutdated();
+    }
+
+    private SpecRequirement? FindRequirement(string? code) =>
+        _requirements.SingleOrDefault(r => string.Equals(r.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private SpecTask? FindTask(string? code) =>
+        _tasks.SingleOrDefault(t => string.Equals(t.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static Failure RequirementNotFound(string code) =>
+        Fail.NotFound(new Problem("spec.requirement_not_found", null, $"There is no requirement {code}."));
+
+    private static Failure TaskNotFound(string code) =>
+        Fail.NotFound(new Problem("spec.task_not_found", null, $"There is no task {code}."));
+
+    private static void Renumber(List<SpecRequirement> requirements)
+    {
+        var ordered = requirements.OrderBy(r => r.Position).ToList();
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].MoveTo(i);
+    }
+
+    private static void Renumber(List<SpecTask> column)
+    {
+        for (var i = 0; i < column.Count; i++)
+            column[i].MoveTo(column[i].Status, i);
+    }
+
+    private static List<Problem> HeaderProblems(string? title, string? summary)
+    {
+        var problems = new List<Problem>();
+        var t = (title ?? "").Trim();
+        if (t.Length == 0)
+            problems.Add(new Problem("spec.title_required", "/title", "Give the spec a title."));
+        else if (t.Length > TitleMaxLength)
+            problems.Add(new Problem("spec.title_too_long", "/title", $"At most {TitleMaxLength} characters."));
+        if (Optional(summary) is { Length: > SummaryMaxLength })
+            problems.Add(new Problem("spec.summary_too_long", "/summary", $"At most {SummaryMaxLength} characters."));
+        return problems;
+    }
+
+    private static List<Problem> RequirementProblems(RequirementText text, SpecRequirement? existing)
+    {
+        var problems = new List<Problem>();
+        var title = (text.Title ?? "").Trim();
+        if (title.Length == 0)
+            problems.Add(new Problem("spec.requirement_title_required", "/title", "Give the requirement a title."));
+        else if (title.Length > TitleMaxLength)
+            problems.Add(new Problem("spec.requirement_title_too_long", "/title", $"At most {TitleMaxLength} characters."));
+        if (Optional(text.Story) is { Length: > StoryMaxLength })
+            problems.Add(new Problem("spec.story_too_long", "/story", $"At most {StoryMaxLength} characters."));
+        var criteria = text.Criteria ?? [];
+        for (var i = 0; i < criteria.Count; i++)
         {
-            // edited back to the approved text
-            State = RequirementState.Approved;
-            ChangedInVersion = null;
-            return false;
+            var c = criteria[i];
+            var t = (c.Text ?? "").Trim();
+            if (t.Length == 0)
+                problems.Add(new Problem("spec.criterion_empty", $"/criteria/{i}/text", "A criterion needs text; remove it instead."));
+            else if (t.Length > CriterionMaxLength)
+                problems.Add(new Problem("spec.criterion_too_long", $"/criteria/{i}/text", $"At most {CriterionMaxLength} characters."));
+            if (c.Number is { } n && (existing is null || existing.Criteria.All(x => x.Number != n)))
+                problems.Add(
+                    new Problem("spec.criterion_not_found", $"/criteria/{i}/number", $"There is no criterion number {n} to keep.")
+                );
         }
-        return State == RequirementState.Approved && Hash != ApprovedHash;
+        if (criteria.Where(c => c.Number is not null).GroupBy(c => c.Number).Any(g => g.Count() > 1))
+            problems.Add(new Problem("spec.criterion_twice", "/criteria", "Each criterion number at most once."));
+        return problems;
     }
 
-    internal void MarkChanged(int version)
+    private List<Problem> TaskProblems(TaskFields fields, out List<Guid> covers)
     {
-        State = RequirementState.Changed;
-        ChangedInVersion = version;
+        var problems = new List<Problem>();
+        var title = (fields.Title ?? "").Trim();
+        if (title.Length == 0)
+            problems.Add(new Problem("spec.task_title_required", "/title", "Give the task a title."));
+        else if (title.Length > TitleMaxLength)
+            problems.Add(new Problem("spec.task_title_too_long", "/title", $"At most {TitleMaxLength} characters."));
+        if (Optional(fields.Notes) is { Length: > NotesMaxLength })
+            problems.Add(new Problem("spec.notes_too_long", "/notes", $"At most {NotesMaxLength} characters."));
+        if (!Enum.IsDefined(fields.Status))
+            problems.Add(new Problem("spec.task_status_invalid", "/status", "Status: Todo, InProgress, Review or Done."));
+        if (fields.EstimateHours is { } h && (h < 1 || h > MaxEstimateHours))
+            problems.Add(new Problem("spec.estimate_invalid", "/estimateHours", $"Hours from 1 to {MaxEstimateHours}."));
+        if (Optional(fields.PullRequest) is { Length: > PullRequestMaxLength })
+            problems.Add(new Problem("spec.pull_request_too_long", "/pullRequest", $"At most {PullRequestMaxLength} characters."));
+        covers = [];
+        foreach (var code in (fields.Covers ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+            if (FindRequirement(code) is { } requirement)
+                covers.Add(requirement.Id);
+            else
+                problems.Add(new Problem("spec.requirement_not_found", "/covers", $"There is no requirement {code}."));
+        return problems;
     }
 
-    internal void Approve()
-    {
-        State = RequirementState.Approved;
-        ApprovedHash = Hash;
-        ChangedInVersion = null;
-    }
-}
-
-/// <summary>A task read from tasks.md (part of <see cref="Spec"/>).</summary>
-public sealed class SpecTask
-{
-    private SpecTask() { } // EF Core
-
-    public Guid SpecId { get; private init; }
-    public string Code { get; private init; } = "";
-    public int Position { get; private set; }
-    public string Title { get; private set; } = "";
-    public SpecTaskStatus Status { get; private set; }
-
-    /// <summary>The login written in the file (without @); kept even when no account has it.</summary>
-    public string? OwnerLogin { get; private set; }
-
-    public Guid? AssigneeId { get; private set; }
-    public int? EstimateHours { get; private set; }
-    public List<string> Covers { get; private set; } = [];
-    public string? PullRequest { get; private set; }
-
-    internal static SpecTask Create(Guid specId, ParsedTask parsed, Guid? assigneeId, int position)
-    {
-        var task = new SpecTask { SpecId = specId, Code = parsed.Code };
-        task.Update(parsed, assigneeId, position);
-        return task;
-    }
-
-    internal void Update(ParsedTask parsed, Guid? assigneeId, int position)
-    {
-        Position = position;
-        Title = Spec.Cut(parsed.Title, Spec.ItemTitleMaxLength);
-        Status = parsed.Status;
-        // a login longer than any account can have names nobody
-        OwnerLogin = parsed.OwnerLogin is { Length: <= Spec.OwnerLoginMaxLength } login ? login : null;
-        AssigneeId = assigneeId;
-        EstimateHours = parsed.EstimateHours;
-        Covers = [.. parsed.Covers];
-        PullRequest = parsed.PullRequest is { } pr ? Spec.Cut(pr, Spec.PullRequestMaxLength) : null;
-    }
-}
-
-/// <summary>A request to approve a phase in one version of the spec, and the answer (part of <see cref="Spec"/>).</summary>
-public sealed class SpecApproval
-{
-    private SpecApproval() { } // EF Core
-
-    public Guid Id { get; private init; }
-    public Guid SpecId { get; private init; }
-    public SpecPhase Phase { get; private init; }
-    public int SpecVersion { get; private init; }
-    public Guid ApproverId { get; private init; }
-    public Guid RequestedById { get; private init; }
-    public DateTimeOffset RequestedAt { get; private init; }
-    public ApprovalStatus Status { get; private set; }
-    public DateTimeOffset? DecidedAt { get; private set; }
-    public string? Comment { get; private set; }
-
-    internal static SpecApproval Create(
-        Guid specId,
-        SpecPhase phase,
-        int version,
-        Guid approverId,
-        Guid requestedById,
-        DateTimeOffset now
-    ) =>
-        new()
-        {
-            Id = Guid.CreateVersion7(now),
-            SpecId = specId,
-            Phase = phase,
-            SpecVersion = version,
-            ApproverId = approverId,
-            RequestedById = requestedById,
-            RequestedAt = now,
-            Status = ApprovalStatus.Pending,
-        };
-
-    internal void MarkOutdated() => Status = ApprovalStatus.Outdated;
-
-    internal void Decide(ApprovalDecision decision, string? comment, DateTimeOffset now)
-    {
-        Status = decision == ApprovalDecision.Approve ? ApprovalStatus.Approved : ApprovalStatus.Rejected;
-        Comment = comment;
-        DecidedAt = now;
-    }
-}
-
-/// <summary>One change of the phase, never edited (part of <see cref="Spec"/>).</summary>
-public sealed class SpecPhaseChange
-{
-    private SpecPhaseChange() { } // EF Core
-
-    public Guid Id { get; private init; }
-    public Guid SpecId { get; private init; }
-    public SpecPhase FromPhase { get; private init; }
-    public SpecPhase ToPhase { get; private init; }
-    public Guid ChangedById { get; private init; }
-    public DateTimeOffset ChangedAt { get; private init; }
-
-    /// <summary>The approval that let the spec leave Requirements.</summary>
-    public Guid? ApprovalId { get; private init; }
-
-    internal static SpecPhaseChange Create(
-        Guid specId,
-        SpecPhase from,
-        SpecPhase to,
-        Guid changedById,
-        Guid? approvalId,
-        DateTimeOffset now
-    ) =>
-        new()
-        {
-            Id = Guid.CreateVersion7(now),
-            SpecId = specId,
-            FromPhase = from,
-            ToPhase = to,
-            ChangedById = changedById,
-            ChangedAt = now,
-            ApprovalId = approvalId,
-        };
+    internal static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }
