@@ -1,6 +1,7 @@
 import { CheckIcon } from 'lucide-react'
 import { cn } from 'cn'
-import { phases, type SpecPhase } from '@/data/sdd'
+import type { SpecPhase } from '@/api/models'
+import { phases } from './spec-labels'
 
 /** Where the spec is: requirements → design → tasks → implementation → accepted. */
 export function PhaseStepper({ phase, compact = false }: { phase: SpecPhase; compact?: boolean }) {
