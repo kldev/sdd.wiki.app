@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { TriangleAlertIcon } from 'lucide-react'
+import { Maximize2Icon, TriangleAlertIcon } from 'lucide-react'
+import { DiagramZoom } from './DiagramZoom'
 
 type Mermaid = (typeof import('mermaid'))['default']
 
@@ -30,6 +31,7 @@ type Drawn = { code: string; svg?: string; error?: string }
 /** A ```mermaid fence drawn as a diagram; a diagram with a mistake shows the error and its text instead. */
 export function MermaidBlock({ code }: { code: string }) {
   const [drawn, setDrawn] = useState<Drawn | null>(null)
+  const [zoomed, setZoomed] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -55,10 +57,23 @@ export function MermaidBlock({ code }: { code: string }) {
     )
   if (!drawn?.svg) return <div className="h-40 animate-pulse rounded-md border bg-secondary/40" aria-label="Drawing the diagram" />
   return (
-    <figure
-      className="overflow-x-auto rounded-md border bg-card p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
-      // the SVG comes from Mermaid with securityLevel 'strict', cleaned by its DOMPurify
-      dangerouslySetInnerHTML={{ __html: drawn.svg }}
-    />
+    <figure className="group relative rounded-md border bg-card">
+      <div
+        className="cursor-zoom-in overflow-x-auto p-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
+        title="Click to enlarge"
+        onClick={() => setZoomed(true)}
+        // the SVG comes from Mermaid with securityLevel 'strict', cleaned by its DOMPurify
+        dangerouslySetInnerHTML={{ __html: drawn.svg }}
+      />
+      <button
+        type="button"
+        aria-label="Enlarge the diagram"
+        onClick={() => setZoomed(true)}
+        className="absolute top-2 right-2 rounded-md border bg-popover/90 p-1.5 text-muted-foreground opacity-70 outline-none hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-signal group-hover:opacity-100"
+      >
+        <Maximize2Icon className="size-4" />
+      </button>
+      <DiagramZoom svg={drawn.svg} open={zoomed} onClose={() => setZoomed(false)} />
+    </figure>
   )
 }

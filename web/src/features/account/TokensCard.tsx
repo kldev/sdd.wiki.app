@@ -49,7 +49,7 @@ export function TokensCard() {
           </div>
         ))}
       </CardContent>
-      <FormDialog open={creating} onClose={() => setCreating(false)}>
+      <FormDialog open={creating} onClose={() => setCreating(false)} className="sm:max-w-2xl">
         <NewTokenForm onClose={() => setCreating(false)} />
       </FormDialog>
     </Card>
