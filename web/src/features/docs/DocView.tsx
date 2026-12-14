@@ -59,7 +59,7 @@ export function DocView({ page, space, onOpen, onAction }: { page: PageDetail; s
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance">{page.title}</h1>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" render={<a href={getDownloadPageUrl(page.id)} download={name} />}>
+              <Button variant="outline" size="sm" nativeButton={false} render={<a href={getDownloadPageUrl(page.id)} download={name} />}>
                 <DownloadIcon /> .md
               </Button>
               <Button variant="outline" size="sm" onClick={() => onAction('history')}>

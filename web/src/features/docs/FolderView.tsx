@@ -51,7 +51,7 @@ export function FolderView({ space, folder, onOpen, onAction }: { space: DocsSpa
         </div>
         <div className="flex flex-wrap gap-2">
           {all.length > 0 ? (
-            <Button variant="outline" render={<a href={getDownloadFolderUrl(space.path, folder ? { folder } : undefined)} download />}>
+            <Button variant="outline" nativeButton={false} render={<a href={getDownloadFolderUrl(space.path, folder ? { folder } : undefined)} download />}>
               <DownloadIcon /> Download {folder ? 'folder' : 'space'} (.zip)
             </Button>
           ) : (
