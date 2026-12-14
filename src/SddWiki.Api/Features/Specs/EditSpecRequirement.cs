@@ -1,7 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Notifications;
+using SddWiki.Domain.Specs;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Specs;
@@ -36,10 +39,37 @@ public static class EditSpecRequirement
                 command.SpecKey,
                 command.ActorId,
                 SpecRight.Edit,
-                access =>
-                    access
-                        .Spec.EditRequirement(access.Edit(command.Input.Revision, clock.GetUtcNow()), command.Code, command.Input.Text)
-                        .Touched(r => r.Code),
+                async access =>
+                {
+                    var (spec, now) = (access.Spec, clock.GetUtcNow());
+                    var before = spec
+                        .Requirements.FirstOrDefault(r => string.Equals(r.Code, command.Code, StringComparison.OrdinalIgnoreCase))
+                        ?.State;
+                    var edited = spec.EditRequirement(access.Edit(command.Input.Revision, now), command.Code, command.Input.Text);
+                    // the first change after the approval: the owner and the people on the tasks covering it should know
+                    if (
+                        edited.TryGet(out var requirement, out _)
+                        && before == RequirementState.Approved
+                        && requirement.State == RequirementState.Changed
+                    )
+                        await db.NotifyAsync(
+                            spec.Tasks.Where(t => t.CoveredRequirementIds.Contains(requirement.Id))
+                                .Select(t => t.AssigneeId)
+                                .OfType<Guid>()
+                                .Append(spec.OwnerId),
+                            command.ActorId,
+                            NotificationKind.RequirementChanged,
+                            actor =>
+                                (
+                                    $"{spec.Key} {requirement.Code} changed after approval",
+                                    $"{actor} changed {requirement.Code} {requirement.Title} in {spec.Key} {spec.Title}. It needs a new approval; check the tasks that cover it."
+                                ),
+                            Notify.SpecLink(access.Space.Key, spec.Key),
+                            now,
+                            cancellationToken
+                        );
+                    return await edited.Touched(r => r.Code);
+                },
                 cancellationToken
             );
     }

@@ -1,9 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -45,11 +47,30 @@ public static class SetSpaceMember
             var person = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == command.UserId, cancellationToken);
             if (person is null)
                 return Fail.NotFound(new Problem("user.not_found", null, "There is no such account."));
-            var isMember = found.Space.Members.Any(m => m.UserId == person.Id);
+            var before = found.Space.Members.SingleOrDefault(m => m.UserId == person.Id)?.Role;
+            var isMember = before is not null;
             if (!isMember && person.Status == UserStatus.Disabled)
                 return Fail.Conflict(new Problem("user.disabled", null, "The account is disabled: enable it before adding it to a space."));
 
-            return found.Space.SetMember(person.Id, command.Role, command.ActorId, clock.GetUtcNow());
+            var now = clock.GetUtcNow();
+            var set = found.Space.SetMember(person.Id, command.Role, command.ActorId, now);
+            if (set.TryGet(out _, out _) && before != command.Role)
+            {
+                var (name, role) = (found.Space.Name, command.Role);
+                await db.NotifyAsync(
+                    [person.Id],
+                    command.ActorId,
+                    NotificationKind.SpaceAccess,
+                    actor =>
+                        isMember
+                            ? ($"Your role in {name} is now {role}", $"{actor} changed your role in {name} to {role}.")
+                            : ($"You were added to {name}", $"{actor} added you to {name} as {role}."),
+                    Notify.SpaceLink(found.Space.Key),
+                    now,
+                    cancellationToken
+                );
+            }
+            return set;
         }
     }
 }

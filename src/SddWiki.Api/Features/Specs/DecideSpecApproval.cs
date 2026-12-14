@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
 using SddWiki.Persistence;
@@ -43,9 +45,32 @@ public static class DecideSpecApproval
                 return failure;
             if (access.Space.IsArchived)
                 return Fail.Forbidden(new Problem("space.archived", null, "The space is archived and read-only."));
-            return access
-                .Spec.Decide(command.ApprovalId, command.ActorId, command.Decision, command.Comment, clock.GetUtcNow())
-                .Map(_ => Done.Value);
+            var now = clock.GetUtcNow();
+            var decided = access.Spec.Decide(command.ApprovalId, command.ActorId, command.Decision, command.Comment, now);
+            if (decided.TryGet(out var approval, out _))
+            {
+                var (spec, phase) = (access.Spec, Notify.PhaseName(approval.Phase));
+                var approved = command.Decision == ApprovalDecision.Approve;
+                await db.NotifyAsync(
+                    [approval.RequestedById],
+                    command.ActorId,
+                    NotificationKind.ApprovalDecided,
+                    actor =>
+                        approved
+                            ? (
+                                $"{spec.Key} {phase} approved",
+                                $"{actor} approved the {phase} of {spec.Key} {spec.Title} (version {approval.SpecVersion})."
+                            )
+                            : (
+                                $"{spec.Key} {phase} rejected",
+                                $"{actor} rejected the {phase} of {spec.Key} {spec.Title}: {approval.Comment}"
+                            ),
+                    Notify.SpecLink(access.Space.Key, spec.Key),
+                    now,
+                    cancellationToken
+                );
+            }
+            return decided.Map(_ => Done.Value);
         }
     }
 }

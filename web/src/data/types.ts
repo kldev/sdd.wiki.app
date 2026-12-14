@@ -30,18 +30,6 @@ export interface Space {
   archived?: boolean
 }
 
-export type NotificationKind = 'review' | 'mention' | 'change' | 'backup' | 'security'
-
-export interface Notification {
-  id: number
-  kind: NotificationKind
-  title: string
-  body: string
-  at: string
-  href: string
-  read: boolean
-}
-
 export type AuditKind = 'sign-in' | 'sign-in-failed' | 'edit' | 'upload' | 'download' | 'permission' | 'user' | 'backup' | 'restore'
 
 export interface AuditEntry {

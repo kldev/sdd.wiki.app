@@ -19,5 +19,6 @@ internal sealed class AccountEndpoints : IEndpointGroup
         GetSessions.Map(group);
         EndSession.Map(group);
         AccessTokens.Map(group);
+        Notifications.MyNotifications.Map(group);
     }
 }

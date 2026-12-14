@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain;
 using SddWiki.Domain.Content;
+using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
 using SddWiki.Persistence.Specs;
@@ -83,7 +84,22 @@ public static class ProjectSpecs
         }
         if (await demo.CreateAsync(ProjectSpecData.Crm, 6, ct) is { } crm)
         {
-            crm.RequestApproval(demo.Edit(crm, crm.OwnerId, 2), ownerId).OrThrow("CRM approval");
+            var asked = crm.RequestApproval(demo.Edit(crm, crm.OwnerId, 2), ownerId).OrThrow("CRM approval");
+            // the bell of the instance owner shows the request, as if it had been asked on the screen
+            var asker = await db.Users.Where(u => u.Id == crm.OwnerId).Select(u => u.FullName).SingleAsync(ct);
+            if (
+                Notification.For(
+                    ownerId,
+                    crm.OwnerId,
+                    NotificationKind.ApprovalRequested,
+                    $"Approve {crm.Key} requirements",
+                    $"{asker} asks you to approve the requirements of {crm.Key} {crm.Title} (version {asked.SpecVersion}).",
+                    $"/specs?space={space.Key}&spec={crm.Key}",
+                    now.AddDays(-2)
+                ) is
+                { } notification
+            )
+                db.Notifications.Add(notification);
             specsAdded.Add(crm.Key);
         }
         if (await demo.CreateAsync(ProjectSpecData.MobileTasks, 60, ct) is { } mobile)

@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -26,11 +28,28 @@ public static class RemoveSpaceMember
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
     {
-        public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
-            (await db.SpaceWithRoleAsync(command.SpaceKey, command.ActorId, SpaceRole.Admin, cancellationToken)).Then(access =>
-                access.Space.RemoveMember(command.UserId)
-            );
+        public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var found = await db.SpaceWithRoleAsync(command.SpaceKey, command.ActorId, SpaceRole.Admin, cancellationToken);
+            if (!found.TryGet(out var access, out var failure))
+                return failure;
+            var removed = access.Space.RemoveMember(command.UserId);
+            if (removed.TryGet(out _, out _))
+            {
+                var name = access.Space.Name;
+                await db.NotifyAsync(
+                    [command.UserId],
+                    command.ActorId,
+                    NotificationKind.SpaceAccess,
+                    actor => ($"You were removed from {name}", $"{actor} removed you from {name}."),
+                    "/",
+                    clock.GetUtcNow(),
+                    cancellationToken
+                );
+            }
+            return removed;
+        }
     }
 }

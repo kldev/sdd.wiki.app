@@ -1,4 +1,4 @@
-import type { AuditEntry, Backup, Notification, Session, Space, User } from './types'
+import type { AuditEntry, Backup, Session, Space, User } from './types'
 
 /** "Today" of the design data - screenshots always show the same day. */
 export const TODAY = '2026-12-14'
@@ -71,15 +71,6 @@ export const spaces: Space[] = [
 ]
 
 export const spaceByKey = (key: string) => spaces.find((s) => s.key === key)
-
-export const notifications: Notification[] = [
-  { id: 1, kind: 'review', title: 'SPEC-08 waits for review', body: 'Priya asks you to review the requirements of Customer notifications.', at: '2026-12-14T09:12', href: '/specs?spec=8', read: false },
-  { id: 2, kind: 'mention', title: 'Lena mentioned you', body: '"@Alex can we keep photos for 90 days?" in SPEC-07 design.md', at: '2026-12-14T08:40', href: '/specs?spec=7&tab=design', read: false },
-  { id: 3, kind: 'security', title: 'Account locked: mchen', body: 'Five wrong passwords in a row from 203.0.113.24. Unlock in Users.', at: '2026-12-14T07:58', href: '/users', read: false },
-  { id: 4, kind: 'backup', title: 'Backup failed on 12 Dec', body: 'S3 returned AccessDenied. The next backup on 13 Dec succeeded.', at: '2026-12-13T02:05', href: '/backups', read: true },
-  { id: 5, kind: 'change', title: 'Spring Boot 4 migration notes updated', body: 'Tomás saved version 7.', at: '2026-12-11T17:45', href: '/docs/hb/spring/boot-4-migration.md', read: true },
-  { id: 6, kind: 'change', title: '14 files uploaded to Orders mobile', body: 'Sam uploaded the folder notes/ from his editor.', at: '2026-12-10T16:20', href: '/docs/ord/notes', read: true },
-]
 
 export const sessions: Session[] = [
   { id: 1, userId: 1, device: 'Chrome on Windows', ip: '198.51.100.7', lastSeen: '2026-12-14T10:00', current: true },

@@ -37,6 +37,16 @@ public static class ApiEndpoints
         public const string TokenById = Prefix + "/me/tokens/{tokenId:guid}";
 
         public static string TokenOf(Guid tokenId) => $"{Tokens}/{tokenId}";
+
+        public const string Notifications = Prefix + "/me/notifications";
+        public const string NotificationsUnread = Prefix + "/me/notifications/unread";
+        public const string NotificationsReadAll = Prefix + "/me/notifications/read-all";
+        public const string NotificationById = Prefix + "/me/notifications/{notificationId:guid}";
+        public const string NotificationRead = Prefix + "/me/notifications/{notificationId:guid}/read";
+
+        public static string NotificationOf(Guid notificationId) => $"{Notifications}/{notificationId}";
+
+        public static string NotificationReadOf(Guid notificationId) => $"{Notifications}/{notificationId}/read";
     }
 
     /// <summary>Accounts managed by an admin or the owner.</summary>

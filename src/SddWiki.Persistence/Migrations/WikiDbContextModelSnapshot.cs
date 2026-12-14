@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214085656_PersonalAccessTokens";
+    public override string LastMigrationId => "20261214094807_Notifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -624,6 +624,69 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_page_versions_author_id");
 
                 b.ToTable("page_versions", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Notifications.Notification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid?>("ActorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("actor_id");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("body");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Link")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("link");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("read_at");
+
+                b.Property<Guid>("RecipientId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipient_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.HasKey("Id")
+                    .HasName("pk_notifications");
+
+                b.HasIndex("ActorId")
+                    .HasDatabaseName("ix_notifications_actor_id");
+
+                b.HasIndex("RecipientId")
+                    .HasDatabaseName("ix_notifications_unread")
+                    .HasFilter("read_at IS NULL");
+
+                b.HasIndex("RecipientId", "CreatedAt")
+                    .HasDatabaseName("ix_notifications_recipient_id_created_at");
+
+                b.ToTable("notifications", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>
@@ -1288,6 +1351,22 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_page_versions_page_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Notifications.Notification", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("ActorId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_notifications_actor_id");
+
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("RecipientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_notifications_recipient_id");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Spaces.Space", b =>

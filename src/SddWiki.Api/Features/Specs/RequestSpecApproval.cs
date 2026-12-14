@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -51,9 +53,26 @@ public static class RequestSpecApproval
                     );
                     if (!person.TryGet(out var approver, out var failure))
                         return failure;
-                    return await access
-                        .Spec.RequestApproval(access.Edit(command.Ask.Revision, clock.GetUtcNow()), approver.Id)
-                        .Touched(a => a.Id.ToString());
+                    var now = clock.GetUtcNow();
+                    var requested = access.Spec.RequestApproval(access.Edit(command.Ask.Revision, now), approver.Id);
+                    if (requested.TryGet(out var approval, out _))
+                    {
+                        var (spec, phase) = (access.Spec, Notify.PhaseName(approval.Phase));
+                        await db.NotifyAsync(
+                            [approval.ApproverId],
+                            command.ActorId,
+                            NotificationKind.ApprovalRequested,
+                            actor =>
+                                (
+                                    $"Approve {spec.Key} {phase}",
+                                    $"{actor} asks you to approve the {phase} of {spec.Key} {spec.Title} (version {approval.SpecVersion})."
+                                ),
+                            Notify.SpecLink(access.Space.Key, spec.Key),
+                            now,
+                            cancellationToken
+                        );
+                    }
+                    return await requested.Touched(a => a.Id.ToString());
                 },
                 cancellationToken
             );
