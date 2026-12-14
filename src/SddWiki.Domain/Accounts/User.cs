@@ -165,12 +165,12 @@ public sealed class User
     }
 
     /// <summary>After signing in with a temporary password: the person's own password, then the account is Active.</summary>
-    public Result<Done> SetFirstPassword(string? newPassword, IPasswordHasher hasher, DateTimeOffset now)
+    public Result<Done> SetFirstPassword(string? newPassword, PasswordPolicy policy, IPasswordHasher hasher, DateTimeOffset now)
     {
         if (!MustChangePassword)
             return Fail.Conflict(new Problem("account.password_already_set", null, "Your password is already set - use Change password."));
         var password = newPassword ?? "";
-        var problems = PasswordPolicy.Check(password, Login, "/newPassword").ToList();
+        var problems = policy.Check(password, Login, "/newPassword").ToList();
         if (problems.Count == 0 && hasher.Verify(password, PasswordHash))
             problems.Add(new Problem("password.same_as_temporary", "/newPassword", "Choose a password other than the temporary one."));
         if (problems.Count > 0)
@@ -183,14 +183,20 @@ public sealed class User
     }
 
     /// <summary>A signed-in person changes the password; the current one must be typed again.</summary>
-    public Result<Done> ChangePassword(string? currentPassword, string? newPassword, IPasswordHasher hasher, DateTimeOffset now)
+    public Result<Done> ChangePassword(
+        string? currentPassword,
+        string? newPassword,
+        PasswordPolicy policy,
+        IPasswordHasher hasher,
+        DateTimeOffset now
+    )
     {
         if (MustChangePassword)
             return Fail.Conflict(new Problem("account.password_change_required", null, "Set your first password before changing it."));
         if (!hasher.Verify(currentPassword ?? "", PasswordHash))
             return Fail.Invalid(new Problem("password.current_wrong", "/currentPassword", "The current password is wrong."));
         var password = newPassword ?? "";
-        var problems = PasswordPolicy.Check(password, Login, "/newPassword");
+        var problems = policy.Check(password, Login, "/newPassword");
         if (problems.Count > 0)
             return Fail.Invalid(problems);
 

@@ -1,3 +1,5 @@
+import { docsHref, type Location } from '@/app/router'
+
 export type DocsMode = 'view' | 'edit' | 'history'
 
 export interface DocsRoute {
@@ -6,18 +8,14 @@ export interface DocsRoute {
   mode: DocsMode
 }
 
-export const readRoute = (): DocsRoute => {
-  const p = new URLSearchParams(window.location.search)
-  const mode = p.get('mode')
-  return { path: p.get('path') ?? 'hb', mode: mode === 'edit' || mode === 'history' ? mode : 'view' }
+/** /docs/ord/README.md?mode=edit → { path: "ord/README.md", mode: "edit" }; plain /docs opens the first space. */
+export const docsRouteOf = ({ pathname, search }: Location): DocsRoute => {
+  const mode = search.get('mode')
+  const path = pathname.replace(/^\/docs\/?/, '').replace(/\/+$/, '')
+  return { path: path || 'hb', mode: mode === 'edit' || mode === 'history' ? mode : 'view' }
 }
 
-export const writeRoute = (r: DocsRoute) => {
-  const p = new URLSearchParams()
-  p.set('path', r.path)
-  if (r.mode !== 'view') p.set('mode', r.mode)
-  window.history.replaceState(null, '', `?${p.toString()}#/docs`)
-}
+export const docsUrl = (r: DocsRoute) => docsHref(r.path) + (r.mode === 'view' ? '' : `?mode=${r.mode}`)
 
 export const isFile = (path: string) => path.endsWith('.md')
 

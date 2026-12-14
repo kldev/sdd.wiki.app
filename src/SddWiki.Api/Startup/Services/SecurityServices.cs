@@ -21,6 +21,10 @@ public static class SecurityServices
         public void AddWikiSecurity()
         {
             builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+            // one rule for the whole installation; an invalid setting stops the start instead of being ignored
+            builder.Services.AddSingleton(
+                new PasswordPolicy(builder.Configuration.GetValue(PasswordPolicy.MinLengthSetting, PasswordPolicy.DefaultMinLength))
+            );
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<CurrentUser>();
 

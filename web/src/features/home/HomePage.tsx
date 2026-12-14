@@ -1,4 +1,5 @@
 import { ArchiveRestoreIcon, ArrowRightIcon, FileTextIcon, ListChecksIcon, LockIcon, ShieldAlertIcon } from 'lucide-react'
+import { docsHref } from '@/app/router'
 import { Who } from '@/components/crm/Who'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMe } from '@/app/useSession'
@@ -15,8 +16,8 @@ export function HomePage() {
   const locked = users.filter((u) => u.status === 'Locked')
   const toReview = specs.filter((s) => s.phase === 'Requirements')
   const waiting = [
-    ...toReview.map((s) => ({ icon: ListChecksIcon, title: `Review ${s.code} requirements`, body: `${s.title} · ${s.requirements.length} requirements, draft`, href: `?spec=${s.id}#/specs`, bad: false })),
-    ...locked.map((u) => ({ icon: ShieldAlertIcon, title: `Unlock ${u.login}?`, body: `${u.name} · ${u.failedAttempts} wrong passwords`, href: '#/users', bad: true })),
+    ...toReview.map((s) => ({ icon: ListChecksIcon, title: `Review ${s.code} requirements`, body: `${s.title} · ${s.requirements.length} requirements, draft`, href: `/specs?spec=${s.id}`, bad: false })),
+    ...locked.map((u) => ({ icon: ShieldAlertIcon, title: `Unlock ${u.login}?`, body: `${u.name} · ${u.failedAttempts} wrong passwords`, href: '/users', bad: true })),
   ]
   return (
     <div className="space-y-6">
@@ -31,7 +32,7 @@ export function HomePage() {
             </p>
           </div>
           {lastOk && (
-            <a href="#/backups" className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-signal">
+            <a href="/backups" className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-signal">
               <ArchiveRestoreIcon className="size-5 text-signal" />
               <span>
                 <span className="block font-medium">Last backup {ago(`${lastOk.startedAt}`, NOW)}</span>
@@ -53,7 +54,7 @@ export function HomePage() {
             <ul className="divide-y">
               {recent.map((f) => (
                 <li key={f.path}>
-                  <a href={`?path=${f.path}#/docs`} className="flex items-center gap-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:bg-accent">
+                  <a href={docsHref(f.path)} className="flex items-center gap-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:bg-accent">
                     <FileTextIcon className="size-4 shrink-0 text-primary/60" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{f.title}</span>
@@ -95,7 +96,7 @@ export function HomePage() {
               {spaces
                 .filter((s) => !s.archived)
                 .map((s) => (
-                  <a key={s.key} href={`?path=${s.key}#/docs`} className="flex items-center gap-3 rounded-lg px-2 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+                  <a key={s.key} href={docsHref(s.key)} className="flex items-center gap-3 rounded-lg px-2 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="grid h-7 min-w-9 place-items-center rounded-md bg-primary px-1 font-mono text-[0.625rem] font-semibold text-signal uppercase">{s.key}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">

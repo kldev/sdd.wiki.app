@@ -19,8 +19,9 @@ export const dateTime = (iso: string) => format(parseISO(iso), 'd MMM, HH:mm', {
 /** Date → "2026-11-16" */
 export const toIsoDate = (date: Date) => format(date, 'yyyy-MM-dd')
 
-/** "2026-12-14T08:12" relative to now → "2 hours ago" */
-export const ago = (iso: string, now: string) => `${formatDistanceStrict(parseISO(iso), parseISO(now), { locale: enGB })} ago`
+/** "2026-12-14T08:12" relative to now → "2 hours ago"; the API sends times with an offset ("…T08:12:00+00:00"). */
+export const ago = (iso: string, now: string | Date) =>
+  `${formatDistanceStrict(parseISO(iso), typeof now === 'string' ? parseISO(now) : now, { locale: enGB })} ago`
 
 /** 15360 → "15 KB", 2.4e9 → "2.4 GB" */
 export const bytes = (n: number) => {
@@ -33,3 +34,12 @@ export const bytes = (n: number) => {
   }
   return `${v >= 10 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`
 }
+
+/** "Ines Duarte" → "ID" */
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')

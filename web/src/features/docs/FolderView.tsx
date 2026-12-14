@@ -145,7 +145,7 @@ export function FolderView({ list, path, onOpen, onUpload, onNewPage }: { list: 
       {path === space.key && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <UsersRoundIcon className="size-3.5" /> {space.members.length} members · {space.visibility === 'Everyone' ? 'every signed-in user can read' : 'only members can read'} ·{' '}
-          <a href={`?space=${space.key}#/spaces`} className="underline underline-offset-2 hover:text-foreground">
+          <a href={`/spaces?space=${space.key}`} className="underline underline-offset-2 hover:text-foreground">
             manage access
           </a>
         </p>

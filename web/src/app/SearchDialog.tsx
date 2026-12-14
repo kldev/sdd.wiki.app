@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FileTextIcon, SearchIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { docsHref, navigate } from './router'
 import { spaceByKey } from '@/data/app'
 import { files } from '@/data/files'
 
@@ -22,7 +23,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         .slice(0, 8)
     : []
   const go = (path: string) => {
-    window.location.href = `?path=${encodeURIComponent(path)}#/docs`
+    navigate(docsHref(path))
     onOpenChange(false)
   }
   const plain = (md: string) => md.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^[#>~`-]+.*$/gm, (l) => (/^#{2,3} /.test(l) ? l.replace(/^#+ /, '') : l.startsWith('- ') ? l.slice(2) : '')).replace(/[|`*]/g, ' ').replace(/\s+/g, ' ').trim()

@@ -15,10 +15,11 @@ Both do the same: build one image, start PostgreSQL, run the **Migrator** (appli
 then start the app on http://localhost:8080. The app never migrates the database itself: until the Migrator has run,
 `/health/ready` answers 503.
 
-Settings: copy `.env-sample` to `.env` (database password, ports, the owner account).
+Settings: copy `.env-sample` to `.env` (database password, ports, the owner account, `PASSWORD_MIN_LENGTH` - the
+shortest password people may choose, 6 by default for a wiki inside the office network).
 
 **First sign-in.** On an empty database the Migrator creates the owner account (`OWNER_LOGIN`, `OWNER_FULL_NAME`,
-`OWNER_EMAIL`). Its password is either `OWNER_PASSWORD` from `.env` (12+ characters) or, when that is empty, a
+`OWNER_EMAIL`). Its password is either `OWNER_PASSWORD` from `.env` (at least `PASSWORD_MIN_LENGTH` characters) or, when that is empty, a
 temporary one printed once by the Migrator and valid 72 hours. Either way the owner sets an own password at the first
 sign-in; remove `OWNER_PASSWORD` from `.env` after the installation.
 

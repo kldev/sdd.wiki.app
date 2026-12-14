@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { AppSidebar } from '@/app/AppSidebar'
 import { AppToolbar } from '@/app/AppToolbar'
-import { sectionOf, type SectionId } from '@/app/sections'
-import { useHashSection } from '@/app/useHashSection'
+import { onLinkClick, useLocation } from '@/app/router'
+import { sectionFromPath, sectionOf, type SectionId } from '@/app/sections'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AccountPage } from '@/features/account/AccountPage'
@@ -26,8 +26,14 @@ const pages: Record<SectionId, () => ReactNode> = {
 }
 
 export default function App() {
-  const route = useHashSection()
+  const route = sectionFromPath(useLocation().pathname)
   const section = sectionOf(route)
+
+  // links inside the app move without reloading it
+  useEffect(() => {
+    document.addEventListener('click', onLinkClick)
+    return () => document.removeEventListener('click', onLinkClick)
+  }, [])
 
   return (
     <TooltipProvider>

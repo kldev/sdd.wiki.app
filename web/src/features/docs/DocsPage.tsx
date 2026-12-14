@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FolderTreeIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from 'cn'
+import { navigate, useLocation } from '@/app/router'
 import { Button } from '@/components/ui/button'
 import { me, NOW } from '@/data/app'
 import { files as initial, fromRaw, type DocFile } from '@/data/files'
@@ -11,7 +12,7 @@ import { DocsTree } from './DocsTree'
 import { DocView } from './DocView'
 import { FolderView } from './FolderView'
 import { NewPageDialog } from './NewPageDialog'
-import { isFile, parentOf, readRoute, writeRoute, type DocsRoute } from './route'
+import { docsRouteOf, docsUrl, isFile, parentOf, type DocsRoute } from './route'
 import { UploadDialog } from './UploadDialog'
 
 const bump = (raw: string, version: number) =>
@@ -20,15 +21,11 @@ const bump = (raw: string, version: number) =>
 /** Documents: folder tree on the left, a folder listing or a Markdown page on the right. */
 export function DocsPage() {
   const [list, setList] = useState(initial)
-  const [route, setRoute] = useState<DocsRoute>(readRoute)
+  const route = docsRouteOf(useLocation())
   const [upload, setUpload] = useState(false)
   const [newPage, setNewPage] = useState(false)
   const [tree, setTree] = useState(false)
-  const go = (r: DocsRoute) => {
-    setRoute(r)
-    writeRoute(r)
-    window.scrollTo({ top: 0 })
-  }
+  const go = (r: DocsRoute) => navigate(docsUrl(r))
   const open = (path: string) => {
     setTree(false)
     go({ path, mode: 'view' })

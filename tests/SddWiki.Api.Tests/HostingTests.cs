@@ -35,10 +35,13 @@ public sealed class HostingTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
-    [Fact]
-    public async Task A_client_route_returns_the_spa_page()
+    [Theory]
+    [InlineData("/docs/ord/notes")]
+    [InlineData("/docs/ord/README.md")]
+    [InlineData("/specs?spec=8&tab=design")]
+    public async Task A_client_route_returns_the_spa_page(string path)
     {
-        var response = await _client.GetAsync("/docs/ord/notes", Ct);
+        var response = await _client.GetAsync(path, Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);

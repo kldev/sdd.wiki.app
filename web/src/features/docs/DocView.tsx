@@ -1,4 +1,5 @@
 import { CopyIcon, DownloadIcon, HistoryIcon, LinkIcon, PencilIcon, TagIcon } from 'lucide-react'
+import { docsHref } from '@/app/router'
 import { toast } from 'sonner'
 import { Markdown } from '@/components/common/Markdown'
 import { Who } from '@/components/crm/Who'
@@ -85,7 +86,7 @@ export function DocView({ file, list, onOpen, onEdit, onHistory }: { file: DocFi
             <dt className="text-muted-foreground">Format</dt>
             <dd>Markdown with front matter</dd>
           </dl>
-          <Button variant="ghost" size="xs" className="mt-2" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/?path=${file.path}#/docs`); toast.success('Link copied.') }}>
+          <Button variant="ghost" size="xs" className="mt-2" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}${docsHref(file.path)}`); toast.success('Link copied.') }}>
             <CopyIcon /> Copy link
           </Button>
         </div>

@@ -33,6 +33,7 @@ public static class OwnerBootstrap
     public static async Task<Result<OwnerIssued>> CreateAsync(
         WikiDbContext db,
         OwnerSettings settings,
+        PasswordPolicy policy,
         IPasswordHasher hasher,
         DateTimeOffset now,
         CancellationToken ct
@@ -41,7 +42,7 @@ public static class OwnerBootstrap
         var given = string.IsNullOrEmpty(settings.Password) ? null : settings.Password;
         if (given is not null)
         {
-            var problems = PasswordPolicy.Check(given, AccountRules.NormalizeLogin(settings.Login), "/Owner/Password");
+            var problems = policy.Check(given, AccountRules.NormalizeLogin(settings.Login), "/Owner/Password");
             if (problems.Count > 0)
                 return Fail.Invalid(problems);
         }

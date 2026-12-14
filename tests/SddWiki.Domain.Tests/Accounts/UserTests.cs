@@ -6,6 +6,7 @@ public sealed class UserTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
     private static readonly PlainHasher Hasher = new();
+    private static readonly PasswordPolicy Policy = new();
     private const string Temporary = "Tmp4-abcd-efgh-jkmn";
     private const string Own = "green basket orders";
 
@@ -16,7 +17,7 @@ public sealed class UserTests
     {
         var user = Invite();
         user.SignIn(Temporary, Hasher, Now);
-        user.SetFirstPassword(Own, Hasher, Now).Ok();
+        user.SetFirstPassword(Own, Policy, Hasher, Now).Ok();
         return user;
     }
 
@@ -73,7 +74,7 @@ public sealed class UserTests
     {
         var user = Invite();
 
-        var failure = user.SetFirstPassword("priya.nair", Hasher, Now).Failure();
+        var failure = user.SetFirstPassword("priya.nair", new PasswordPolicy(12), Hasher, Now).Failure();
 
         Assert.Equal(["password.too_short", "password.same_as_login"], failure.Problems.Select(p => p.Code));
         Assert.Equal(UserStatus.Invited, user.Status);
@@ -134,7 +135,7 @@ public sealed class UserTests
     {
         var user = Active();
 
-        var failure = user.ChangePassword("not mine", "another long password", Hasher, Now).Failure();
+        var failure = user.ChangePassword("not mine", "another long password", Policy, Hasher, Now).Failure();
 
         Assert.Equal("password.current_wrong", failure.Problems.Single().Code);
         Assert.IsType<SignedIn>(user.SignIn(Own, Hasher, Now).Value);
@@ -145,7 +146,7 @@ public sealed class UserTests
     {
         var user = Invite();
 
-        user.ChangePassword(Temporary, "another long password", Hasher, Now).Failure().Is<Conflict>();
+        user.ChangePassword(Temporary, "another long password", Policy, Hasher, Now).Failure().Is<Conflict>();
     }
 
     [Fact]

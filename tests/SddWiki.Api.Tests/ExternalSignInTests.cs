@@ -137,7 +137,7 @@ public sealed partial class ExternalSignInTests(ApiFactory api, KeycloakFixture 
         Assert.True((await test.Content.ReadFromJsonAsync<TestSignInSettings.Response>(Ct))!.Ok);
         Assert.False((await wrong.Content.ReadFromJsonAsync<TestSignInSettings.Response>(Ct))!.Ok);
         var options = await api.CreateClient().GetFromJsonAsync<GetSignInOptions.Response>(ApiEndpoints.Auth.Options, Ct);
-        Assert.Equal(new GetSignInOptions.Response(true, "Sign in with Keycloak"), options);
+        Assert.Equal(new GetSignInOptions.Response(true, "Sign in with Keycloak", PasswordPolicy.DefaultMinLength), options);
     }
 
     [Fact]

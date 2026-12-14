@@ -39,7 +39,7 @@ public static class SetFirstPassword
         return TypedResults.NoContent();
     }
 
-    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock)
+    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock)
         : ICommandHandler<Command, Result<SessionTicket>>
     {
         public async ValueTask<Result<SessionTicket>> Handle(Command command, CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ public static class SetFirstPassword
             if (user is null || session is null)
                 return Fail.NotFound(new Problem("account.not_found", null, "The account no longer exists."));
 
-            return user.SetFirstPassword(command.NewPassword, hasher, clock.GetUtcNow())
+            return user.SetFirstPassword(command.NewPassword, policy, hasher, clock.GetUtcNow())
                 .Map(_ => new SessionTicket(user.Id, session.Id, session.Persistent, session.ExpiresAt, MustChangePassword: false));
         }
     }

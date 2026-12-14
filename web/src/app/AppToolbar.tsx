@@ -4,18 +4,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import { initialsOf } from '@/lib/format'
 import { NotificationsDrawer } from './NotificationsDrawer'
 import { SearchDialog } from './SearchDialog'
 import type { Section } from './sections'
 import { useMe, useSignOutNow } from './useSession'
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('')
 
 /** Top bar: menu toggle, where you are, search (Ctrl+K), notifications and the signed-in person. */
 export function AppToolbar({ section }: { section: Section }) {
@@ -65,7 +58,7 @@ export function AppToolbar({ section }: { section: Section }) {
                 <span className="block text-foreground">{me.login}</span>
                 <span className="block font-normal">{me.email}</span>
               </DropdownMenuLabel>
-              <DropdownMenuItem render={<a href="#/account" />}>
+              <DropdownMenuItem render={<a href="/account" />}>
                 <CircleUserIcon /> My account
               </DropdownMenuItem>
             </DropdownMenuGroup>

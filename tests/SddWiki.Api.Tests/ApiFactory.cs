@@ -74,7 +74,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (!temporaryOnly)
         {
             user.SignIn(temporary, hasher, now);
-            if (!user.SetFirstPassword(password, hasher, now).TryGet(out _, out _))
+            if (!user.SetFirstPassword(password, new PasswordPolicy(), hasher, now).TryGet(out _, out _))
                 throw new InvalidOperationException("Test password refused.");
         }
 

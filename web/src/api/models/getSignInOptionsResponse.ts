@@ -9,4 +9,6 @@ export interface GetSignInOptionsResponse {
   externalEnabled: boolean;
   /** @nullable */
   externalDisplayName: string | null;
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  passwordMinLength: number | string;
 }

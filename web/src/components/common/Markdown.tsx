@@ -14,8 +14,7 @@ export function Inline({ text }: { text: string }) {
     if (part.startsWith('**')) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
     const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
     if (link) {
-      const href = link[2].startsWith('#/') ? link[2].replace(/^#(\/\w+)\?(.*)$/, '?$2#$1') : link[2]
-      return <a key={i} href={href} className="font-medium text-primary underline decoration-signal decoration-2 underline-offset-2 hover:decoration-primary">{link[1]}</a>
+      return <a key={i} href={link[2]} className="font-medium text-primary underline decoration-signal decoration-2 underline-offset-2 hover:decoration-primary">{link[1]}</a>
     }
     return <span key={i}>{part}</span>
   })

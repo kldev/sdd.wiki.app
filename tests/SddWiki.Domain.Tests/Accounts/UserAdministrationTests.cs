@@ -6,6 +6,7 @@ public sealed class UserAdministrationTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 14, 9, 0, 0, TimeSpan.Zero);
     private static readonly PlainHasher Hasher = new();
+    private static readonly PasswordPolicy Policy = new();
 
     private static User Account(string login, GlobalRole role, bool active = true)
     {
@@ -13,7 +14,7 @@ public sealed class UserAdministrationTests
         if (active)
         {
             user.SignIn("Tmp4-abcd-efgh-jkmn", Hasher, Now);
-            user.SetFirstPassword("a long own password", Hasher, Now).Ok();
+            user.SetFirstPassword("a long own password", Policy, Hasher, Now).Ok();
         }
         return user;
     }

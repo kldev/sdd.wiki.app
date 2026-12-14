@@ -24,7 +24,7 @@ public sealed class OwnerBootstrapTests(ApiFactory api)
             Password = "install password 2026",
         };
 
-        var issued = await OwnerBootstrap.CreateAsync(db, settings, new BcryptPasswordHasher(), Now, Ct);
+        var issued = await OwnerBootstrap.CreateAsync(db, settings, new PasswordPolicy(), new BcryptPasswordHasher(), Now, Ct);
 
         Assert.True(issued.TryGet(out var owner, out _));
         Assert.Equal("owner", owner.Login);
@@ -46,7 +46,7 @@ public sealed class OwnerBootstrapTests(ApiFactory api)
             Password = "owner",
         };
 
-        var issued = await OwnerBootstrap.CreateAsync(db, settings, new BcryptPasswordHasher(), Now, Ct);
+        var issued = await OwnerBootstrap.CreateAsync(db, settings, new PasswordPolicy(), new BcryptPasswordHasher(), Now, Ct);
 
         Assert.False(issued.TryGet(out _, out var failure));
         Assert.Equal(["password.too_short", "password.same_as_login"], failure.Problems.Select(p => p.Code));
@@ -64,7 +64,7 @@ public sealed class OwnerBootstrapTests(ApiFactory api)
             Email = "owner@example.com",
         };
 
-        var issued = await OwnerBootstrap.CreateAsync(db, settings, new BcryptPasswordHasher(), Now, Ct);
+        var issued = await OwnerBootstrap.CreateAsync(db, settings, new PasswordPolicy(), new BcryptPasswordHasher(), Now, Ct);
 
         Assert.True(issued.TryGet(out var owner, out _));
         Assert.NotNull(owner.TemporaryPassword);

@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { getGetMeQueryKey, useGetSignInOptions, useSetFirstPassword, useSignIn } from '@/api/endpoints/account/account'
 import type { Profile } from '@/api/models'
 import type { ApiError } from '@/api/mutator'
+import { passwordRules, usePasswordMinLength } from '@/app/passwordRules'
 
 /** What the server's refusal codes mean for the person at the sign-in screen. */
 const signInMessages: Record<string, { title: string; text: string; locked?: boolean }> = {
@@ -25,13 +26,6 @@ const signInMessages: Record<string, { title: string; text: string; locked?: boo
 }
 
 const messageFor = (code?: string) => signInMessages[code ?? ''] ?? { title: 'Sign-in did not work.', text: 'Try again in a moment.' }
-
-/** Password rules shown while typing - the same rules the server checks. */
-const rules = [
-  { label: 'At least 12 characters', ok: (p: string) => p.length >= 12 },
-  { label: 'Not the same as your login', ok: (p: string, login: string) => p.length > 0 && p.toLowerCase() !== login.toLowerCase() },
-  { label: 'Not one of the most common passwords', ok: (p: string) => p.length > 0 && !['password1234', 'qwerty123456', '123456789012'].includes(p.toLowerCase()) },
-]
 
 function PasswordInput({ id, value, onChange, autoComplete }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
   const [show, setShow] = useState(false)
@@ -59,7 +53,8 @@ export function LoginPage({ profile }: { profile: Profile | null }) {
   const [repeat, setRepeat] = useState('')
   const [providerError] = useState(() => new URLSearchParams(window.location.search).get('error'))
 
-  const options = useGetSignInOptions()
+  const options = useGetSignInOptions({ query: { staleTime: Infinity } })
+  const rules = passwordRules(usePasswordMinLength())
   const signIn = useSignIn({ mutation: { onSuccess: (me) => client.setQueryData(getGetMeQueryKey(), me) } })
   const firstPassword = useSetFirstPassword({ mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getGetMeQueryKey() }) } })
 
@@ -71,7 +66,10 @@ export function LoginPage({ profile }: { profile: Profile | null }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!login.trim() || !password) return
-    window.history.replaceState(null, '', '/' + window.location.hash)
+    // drop ?error= of a refused provider sign-in, keep the address the person came for (a shared /docs/... link)
+    const back = new URL(window.location.href)
+    back.searchParams.delete('error')
+    window.history.replaceState(null, '', back.pathname === '/sign-in' ? '/' : back.pathname + back.search)
     signIn.mutate({ data: { login: login.trim(), password, keepSignedIn: remember } })
   }
   const nextOk = rules.every((r) => r.ok(next, who)) && next === repeat

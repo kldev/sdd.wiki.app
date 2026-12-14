@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SddWiki.Domain;
+using SddWiki.Domain.Accounts;
 using SddWiki.Persistence;
 using SddWiki.Persistence.Accounts;
 using SddWiki.Persistence.Security;
@@ -14,7 +15,14 @@ internal static class OwnerCommand
 {
     public const string ResetOption = "--reset-owner-password";
 
-    public static async Task<int> RunAsync(WikiDbContext db, OwnerSettings settings, bool reset, ILogger log, CancellationToken ct)
+    public static async Task<int> RunAsync(
+        WikiDbContext db,
+        OwnerSettings settings,
+        PasswordPolicy policy,
+        bool reset,
+        ILogger log,
+        CancellationToken ct
+    )
     {
         var hasher = new BcryptPasswordHasher();
         var now = TimeProvider.System.GetUtcNow();
@@ -29,7 +37,7 @@ internal static class OwnerCommand
             log.OwnerExists();
             return 0;
         }
-        return Report(await OwnerBootstrap.CreateAsync(db, settings, hasher, now, ct), log, "Owner account created");
+        return Report(await OwnerBootstrap.CreateAsync(db, settings, policy, hasher, now, ct), log, "Owner account created");
     }
 
     private static int Report(Result<OwnerIssued> result, ILogger log, string title)

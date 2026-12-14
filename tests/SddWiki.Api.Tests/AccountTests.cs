@@ -96,6 +96,23 @@ public sealed class AccountTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task The_minimum_password_length_is_a_setting_shown_to_the_sign_in_page()
+    {
+        await using var strict = api.WithWebHostBuilder(host => host.UseSetting(PasswordPolicy.MinLengthSetting, "10"));
+        var login = await api.CreateUserAsync("Tmp4-abcd-efgh-jkmn", temporaryOnly: true);
+        var client = strict.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await SignInAsync(client, login, "Tmp4-abcd-efgh-jkmn")).StatusCode);
+
+        var options = await client.GetFromJsonAsync<GetSignInOptions.Response>(ApiEndpoints.Auth.Options, Ct);
+        var nine = await client.PostAsJsonAsync(ApiEndpoints.Account.FirstPassword, new SetFirstPassword.Request("ninechars"), Ct);
+        var ten = await client.PostAsJsonAsync(ApiEndpoints.Account.FirstPassword, new SetFirstPassword.Request("ten chars!"), Ct);
+
+        Assert.Equal(10, options!.PasswordMinLength);
+        Assert.Equal("password.too_short", await ProblemCodeAsync(nine, HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.NoContent, ten.StatusCode);
+    }
+
+    [Fact]
     public async Task Temporary_password_allows_only_setting_an_own_one()
     {
         var login = await api.CreateUserAsync("Tmp4-abcd-efgh-jkmn", temporaryOnly: true);

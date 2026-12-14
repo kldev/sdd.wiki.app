@@ -29,3 +29,12 @@ export const sections: Section[] = [
 export const sectionGroups = ['Workspace', 'Administration'] as const
 
 export const sectionOf = (id: SectionId) => sections.find((s) => s.id === id) ?? sections[0]
+
+/** Address of a screen: "/" for Home, "/docs", "/users"... */
+export const sectionHref = (id: SectionId) => (id === 'home' ? '/' : `/${id}`)
+
+/** The screen of an address: the first part of the path ("/docs/ord/README.md" → docs); unknown → Home. */
+export const sectionFromPath = (pathname: string): SectionId => {
+  const first = pathname.split('/')[1] ?? ''
+  return sections.find((s) => s.id === first && s.id !== 'home')?.id ?? 'home'
+}

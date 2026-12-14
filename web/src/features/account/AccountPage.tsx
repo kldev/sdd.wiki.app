@@ -3,6 +3,7 @@ import { CheckIcon, LaptopIcon, SmartphoneIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from 'cn'
 import { PageHeader } from '@/app/PageHeader'
+import { usePasswordMinLength } from '@/app/passwordRules'
 import { Field } from '@/components/common/Field'
 import { Pill } from '@/components/crm/Pill'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -19,8 +20,9 @@ export function AccountPage() {
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
   const [sessions, setSessions] = useState(initial)
+  const minLength = usePasswordMinLength()
   const rules = [
-    { label: 'At least 12 characters', ok: next.length >= 12 },
+    { label: `At least ${minLength} characters`, ok: next.length >= minLength },
     { label: 'Not your login', ok: !!next && next.toLowerCase() !== me.login },
     { label: 'Different from the current password', ok: !!next && next !== current },
   ]

@@ -35,8 +35,9 @@ services:
       Owner__Login: ${OWNER_LOGIN:-owner}
       Owner__FullName: ${OWNER_FULL_NAME:-Wiki Owner}
       Owner__Email: ${OWNER_EMAIL:-owner@example.com}
-      # optional starting password (12+ characters); empty = a temporary one is generated and printed
+      # optional starting password (at least PASSWORD_MIN_LENGTH characters); empty = a temporary one is generated and printed
       Owner__Password: ${OWNER_PASSWORD:-}
+      Passwords__MinLength: ${PASSWORD_MIN_LENGTH:-6}
     depends_on:
       db:
         condition: service_healthy
@@ -52,6 +53,8 @@ services:
       ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
       # keys that encrypt the sign-in cookie: kept on a volume, so a restart does not sign everybody out
       DataProtection__KeysPath: /var/lib/sddwiki/keys
+      # shortest password a person may choose (4-72); 6 suits a wiki inside the office network
+      Passwords__MinLength: ${PASSWORD_MIN_LENGTH:-6}
     volumes:
       - app-keys:/var/lib/sddwiki/keys
     ports:

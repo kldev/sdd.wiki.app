@@ -14,6 +14,8 @@ public static class SpaHosting
             app.UseStaticFiles();
             app.Map(ApiEndpoints.Prefix + "/{**rest}", () => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound));
             app.MapFallbackToFile("index.html");
+            // page addresses end in .md (/docs/ord/README.md), which the fallback above skips as "a file"
+            app.MapFallbackToFile("/docs/{**path}", "index.html");
         }
     }
 }

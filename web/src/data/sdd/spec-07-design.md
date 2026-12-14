@@ -28,5 +28,5 @@ confirmation (id, stop_id, kind, photo_key, signed_by, at, idempotency_key)
 
 ## Decisions
 
-- Offline queue on the device - [ADR 0003](#/docs?path=ord/decisions/0003-offline-queue.md).
-- Probes and resources follow the [handbook](#/docs?path=hb/kubernetes/probes.md).
+- Offline queue on the device - [ADR 0003](/docs/ord/decisions/0003-offline-queue.md).
+- Probes and resources follow the [handbook](/docs/hb/kubernetes/probes.md).

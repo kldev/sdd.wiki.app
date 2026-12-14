@@ -16,7 +16,8 @@ import { useGetSpaces } from '@/api/endpoints/spaces/spaces'
 import { useGetUsers } from '@/api/endpoints/users/users'
 import { canSee } from './access'
 import { useMe } from './useSession'
-import { sectionGroups, sections, type SectionId } from './sections'
+import { docsHref } from './router'
+import { sectionGroups, sectionHref, sections, type SectionId } from './sections'
 
 export function AppSidebar({ current }: { current: SectionId }) {
   const me = useMe()
@@ -31,7 +32,7 @@ export function AppSidebar({ current }: { current: SectionId }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-3 pt-4 pb-3">
-        <a href="#/home" className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+        <a href="/" className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <span className="grid size-8 shrink-0 place-items-center rounded-md bg-signal text-signal-foreground">
             <NotebookPenIcon className="size-4.5" />
           </span>
@@ -59,7 +60,7 @@ export function AppSidebar({ current }: { current: SectionId }) {
                         <SidebarMenuButton
                           isActive={active}
                           tooltip={s.label}
-                          render={<a href={`#/${s.id}`} aria-current={active ? 'page' : undefined} />}
+                          render={<a href={sectionHref(s.id)} aria-current={active ? 'page' : undefined} />}
                           className="text-sidebar-foreground/80 data-active:text-sidebar-accent-foreground data-active:[&_svg]:text-signal"
                         >
                           <s.icon />
@@ -81,7 +82,7 @@ export function AppSidebar({ current }: { current: SectionId }) {
               {spaces.data?.length === 0 && <p className="px-2 text-xs text-sidebar-foreground/55">No spaces yet{isAdmin ? ' - create one in Spaces and access.' : '.'}</p>}
               {spaces.data?.map((s) => (
                   <SidebarMenuItem key={s.key}>
-                    <SidebarMenuButton render={<a href={`?path=${s.key}#/docs`} />} className="text-sidebar-foreground/75">
+                    <SidebarMenuButton render={<a href={docsHref(s.path)} />} className="text-sidebar-foreground/75">
                       <span className="grid size-5 place-items-center rounded-sm bg-sidebar-accent font-mono text-[0.5625rem] font-semibold text-signal uppercase">{s.key}</span>
                       <span>{s.name}</span>
                     </SidebarMenuButton>

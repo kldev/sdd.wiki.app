@@ -32,7 +32,8 @@ public static class ChangePassword
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, me.SessionId, request?.CurrentPassword, request?.NewPassword), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock)
+        : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -41,7 +42,7 @@ public static class ChangePassword
                 return Fail.NotFound(new Problem("account.not_found", null, "The account no longer exists."));
 
             var now = clock.GetUtcNow();
-            var changed = user.ChangePassword(command.CurrentPassword, command.NewPassword, hasher, now);
+            var changed = user.ChangePassword(command.CurrentPassword, command.NewPassword, policy, hasher, now);
             if (changed.IsFailure)
                 return changed;
 

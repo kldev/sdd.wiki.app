@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SddWiki.Domain.Accounts;
 using SddWiki.Migrator;
 using SddWiki.Persistence;
 using SddWiki.Persistence.Accounts;
@@ -36,7 +37,8 @@ else
 }
 
 var owner = builder.Configuration.GetSection(OwnerSettings.Section).Get<OwnerSettings>() ?? new OwnerSettings();
-return await OwnerCommand.RunAsync(db, owner, reset, log, CancellationToken.None);
+var policy = new PasswordPolicy(builder.Configuration.GetValue(PasswordPolicy.MinLengthSetting, PasswordPolicy.DefaultMinLength));
+return await OwnerCommand.RunAsync(db, owner, policy, reset, log, CancellationToken.None);
 
 internal static partial class MigratorLog
 {

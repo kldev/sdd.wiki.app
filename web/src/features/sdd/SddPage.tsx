@@ -1,27 +1,22 @@
-import { useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/app/PageHeader'
+import { navigate, useLocation } from '@/app/router'
 import { Button } from '@/components/ui/button'
 import { specById } from '@/data/sdd'
 import { SpecDetail, type SpecTab } from './SpecDetail'
 import { SpecList } from './SpecList'
 
-const params = () => new URLSearchParams(window.location.search)
-
 /** Spec-driven development: each spec is a folder of Markdown files in a space. */
 export function SddPage() {
-  const [specId, setSpecId] = useState<number | null>(() => (params().get('spec') ? Number(params().get('spec')) : null))
-  const [tab, setTab] = useState<SpecTab>(() => (params().get('tab') as SpecTab | null) ?? 'requirements')
+  const { search } = useLocation()
+  const specId = Number(search.get('spec')) || null
+  const tab = (search.get('tab') as SpecTab | null) ?? 'requirements'
   const spec = specId ? specById(specId) : undefined
 
-  const go = (id: number | null, nextTab: SpecTab = 'requirements') => {
-    setSpecId(id)
-    setTab(nextTab)
-    const url = id ? `?spec=${id}${nextTab === 'requirements' ? '' : `&tab=${nextTab}`}#/specs` : '#/specs'
-    window.history.replaceState(null, '', `${window.location.pathname}${url}`)
-    window.scrollTo({ top: 0 })
-  }
+  // switching a tab replaces the address (Back leaves the spec); opening or leaving a spec is a step of its own
+  const go = (id: number | null, nextTab: SpecTab = 'requirements') =>
+    navigate(id ? `/specs?spec=${id}${nextTab === 'requirements' ? '' : `&tab=${nextTab}`}` : '/specs', { replace: id !== null && id === specId })
 
   return (
     <div className="space-y-6">

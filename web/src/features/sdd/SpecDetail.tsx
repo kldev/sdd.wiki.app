@@ -1,4 +1,5 @@
 import { ArrowLeftIcon, BadgeCheckIcon, FileDownIcon, GitBranchPlusIcon } from 'lucide-react'
+import { docsHref } from '@/app/router'
 import { toast } from 'sonner'
 import { Markdown } from '@/components/common/Markdown'
 import { Pill } from '@/components/crm/Pill'
@@ -47,7 +48,7 @@ export function SpecDetail({ spec, tab, onTab, onBack }: { spec: Spec; tab: Spec
               </p>
               <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl">{spec.title}</h2>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <a href={`?path=${spec.space}/${spec.folder}#/docs`} className="font-mono text-xs font-medium text-primary underline decoration-signal underline-offset-2">
+                <a href={docsHref(`${spec.space}/${spec.folder}`)} className="font-mono text-xs font-medium text-primary underline decoration-signal underline-offset-2">
                   {spec.space}/{spec.folder}/
                 </a>
                 <span>owner</span>
