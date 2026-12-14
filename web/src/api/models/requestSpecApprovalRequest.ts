@@ -6,5 +6,7 @@
  */
 
 export interface RequestSpecApprovalRequest {
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  revision: number | string;
   approverId: string;
 }

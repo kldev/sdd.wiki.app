@@ -5,13 +5,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { RequirementState } from './requirementState';
+import type { SpecCriterionView } from './specCriterionView';
 
 export interface SpecRequirementView {
   code: string;
   title: string;
   /** @nullable */
   story: string | null;
-  criteria: string[];
+  criteria: SpecCriterionView[];
   state: RequirementState;
   /**
      * @nullable

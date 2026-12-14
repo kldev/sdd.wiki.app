@@ -30,7 +30,7 @@ function OneSpec({ space, specKey, tab, meId }: { space: string; specKey: string
   return <SpecDetail spec={spec.data} meId={meId} tab={tab} onTab={(t) => navigate(specHref(space, specKey, t), { replace: true })} onBack={back} />
 }
 
-/** Spec-driven development: each spec is a folder specs/SPEC-NN-…/ with requirements.md, design.md and tasks.md. */
+/** Spec-driven development: specs are records in a space with requirements, design and tasks. */
 export function SddPage() {
   const me = useMe()
   const { search } = useLocation()
@@ -47,7 +47,7 @@ export function SddPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Specs (SDD)"
-        description="Spec-driven development: requirements with acceptance criteria first, then the design and the tasks. Each spec is a folder with three Markdown files; this screen reads them."
+        description="Spec-driven development: requirements with acceptance criteria first, then the design and the tasks. Specs live in a space and can be exported as Markdown."
         actions={
           !specKey && (
             <Button onClick={() => setCreating(true)} disabled={!spaces.data}>
@@ -64,7 +64,7 @@ export function SddPage() {
         <p className="text-sm text-destructive">{specs.error.message}</p>
       ) : list.length === 0 ? (
         <p className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No specs yet. A spec is a folder <span className="font-mono">specs/SPEC-01-name/</span> in a space with <span className="font-mono">requirements.md</span>; create one here or upload the folder in Documents.
+          No specs yet. Create one with New spec: it starts in Requirements as SPEC-01 in its space.
         </p>
       ) : (
         <SpecList specs={list} meId={me.id} onOpen={(s) => navigate(specHref(s.spaceKey, s.key))} />

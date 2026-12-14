@@ -7,5 +7,7 @@
 import type { SpecPhase } from './specPhase';
 
 export interface ChangeSpecPhaseRequest {
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  revision: number | string;
   phase: SpecPhase;
 }

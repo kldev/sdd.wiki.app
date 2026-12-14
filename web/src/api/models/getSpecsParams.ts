@@ -11,4 +11,6 @@ export type GetSpecsParams = {
   space?: string;
   /** Only specs in this phase. */
   phase?: SpecPhase;
+  /** Only specs with an approval waiting for me. */
+  waitingForMe?: boolean;
 };

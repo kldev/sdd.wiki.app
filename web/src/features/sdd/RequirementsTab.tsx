@@ -20,8 +20,8 @@ export function RequirementsTab({ spec }: { spec: SpecDetail }) {
   if (spec.requirements.length === 0)
     return (
       <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        No requirements yet. Write them in requirements.md as <span className="font-mono">## R1 Title</span>, a user story and criteria{' '}
-        <span className="font-mono">- R1.1 WHEN …, the system SHALL …</span>
+        No requirements yet. Each one gets a code (R1), a user story and acceptance criteria (R1.1) in the{" "}
+        <span className="font-mono">WHEN …, the system SHALL …</span> style.
       </p>
     )
   return (
@@ -39,12 +39,12 @@ export function RequirementsTab({ spec }: { spec: SpecDetail }) {
               </header>
               {r.story && <p className="text-sm text-muted-foreground italic">{r.story}</p>}
               <ol className="space-y-1.5">
-                {r.criteria.map((c, i) => (
-                  <li key={i} className="flex gap-2 text-sm">
+                {r.criteria.map((c) => (
+                  <li key={c.number} className="flex gap-2 text-sm">
                     <span className="w-9 shrink-0 font-mono text-xs text-muted-foreground">
-                      {r.code}.{i + 1}
+
                     </span>
-                    <Criterion text={c} />
+                    <Criterion text={c.text} />
                   </li>
                 ))}
               </ol>

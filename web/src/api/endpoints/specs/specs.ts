@@ -24,13 +24,28 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChangeSpecOwnerRequest,
   ChangeSpecPhaseRequest,
+  CreateSpecRequest,
   DecideSpecApprovalRequest,
+  EditSpecHeaderRequest,
+  GetPeopleParams,
   GetSpecsParams,
+  MoveSpecTaskRequest,
+  PersonItem,
   ProblemBody,
+  RemoveSpecRequirementParams,
+  RemoveSpecTaskParams,
+  ReorderSpecRequirementsRequest,
   RequestSpecApprovalRequest,
+  RequirementInput,
+  SaveSpecDesignRequest,
+  SpecDesignVersionDetail,
+  SpecDesignVersionItem,
   SpecDetail,
-  SpecItem
+  SpecItem,
+  SpecSaved,
+  TaskInput
 } from '../../models';
 
 import { apiFetch } from '../../mutator';
@@ -194,7 +209,7 @@ export const getGetSpecUrl = (spaceKey: string,
 }
 
 /**
- * @summary A spec with requirements, tasks and approvals
+ * @summary A spec with everything in it
  */
 export const getSpec = async (spaceKey: string,
     specKey: string, options?: Parameters<typeof apiFetch>[1]): Promise<SpecDetail> => {
@@ -244,7 +259,7 @@ export type GetSpecQueryResult = NonNullable<Awaited<ReturnType<typeof getSpec>>
 export type GetSpecQueryError = ErrorType<ProblemBody>
 
 
-/** @summary A spec with requirements, tasks and approvals */
+/** @summary A spec with everything in it */
 export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError = ErrorType<ProblemBody>>(
  spaceKey: string,
     specKey: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpec>>, TError, TData>> & Pick<
@@ -256,7 +271,7 @@ export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError =
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpec>>, TError> }
-/** @summary A spec with requirements, tasks and approvals */
+/** @summary A spec with everything in it */
 export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError = ErrorType<ProblemBody>>(
  spaceKey: string,
     specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpec>>, TError, TData>> & Pick<
@@ -268,13 +283,13 @@ export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError =
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpec>>, TError> }
-/** @summary A spec with requirements, tasks and approvals */
+/** @summary A spec with everything in it */
 export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError = ErrorType<ProblemBody>>(
  spaceKey: string,
     specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpec>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpec>>, TError> }
-/** @summary A spec with requirements, tasks and approvals */
+/** @summary A spec with everything in it */
 export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError = ErrorType<ProblemBody>>(
  spaceKey: string,
     specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpec>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
@@ -293,7 +308,1444 @@ export function useGetSpec<TData = Awaited<ReturnType<typeof getSpec>>, TError =
 
 
 
-export const getChangeSpecPhaseUrl = (spaceKey: string,
+export const getEditSpecUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}`
+}
+
+/**
+ * @summary Change the title and the summary
+ */
+export const editSpec = async (spaceKey: string,
+    specKey: string,
+    editSpecHeaderRequest: EditSpecHeaderRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getEditSpecUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(editSpecHeaderRequest)
+  }
+);}
+
+
+
+
+
+export const getEditSpecMutationKey = () => ['editSpec'] as const;
+
+export const getEditSpecMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpec>>, TError,EditSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editSpec>>, TError,EditSpecMutationVariables, TContext> => {
+
+const mutationKey = getEditSpecMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editSpec>>, EditSpecMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  editSpec(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditSpecMutationResult = NonNullable<Awaited<ReturnType<typeof editSpec>>>
+    export type EditSpecMutationBody = BodyType<EditSpecHeaderRequest>
+    export type EditSpecMutationError = ErrorType<ProblemBody>
+    export type EditSpecMutationVariables = {spaceKey: string;specKey: string;data: BodyType<EditSpecHeaderRequest>}
+
+    /** @summary Change the title and the summary */
+export const useEditSpec = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpec>>, TError,EditSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editSpec>>,
+        TError,
+        EditSpecMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditSpecMutationOptions(options), queryClient);
+    }
+    export const getDeleteSpecUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}`
+}
+
+/**
+ * @summary Delete the spec
+ */
+export const deleteSpec = async (spaceKey: string,
+    specKey: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteSpecUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSpecMutationKey = () => ['deleteSpec'] as const;
+
+export const getDeleteSpecMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSpec>>, TError,DeleteSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSpec>>, TError,DeleteSpecMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSpecMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSpec>>, DeleteSpecMutationVariables> = (props) => {
+          const {spaceKey,specKey} = props ?? {};
+
+          return  deleteSpec(spaceKey,specKey,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSpecMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSpec>>>
+
+    export type DeleteSpecMutationError = ErrorType<ProblemBody>
+    export type DeleteSpecMutationVariables = {spaceKey: string;specKey: string}
+
+    /** @summary Delete the spec */
+export const useDeleteSpec = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSpec>>, TError,DeleteSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSpec>>,
+        TError,
+        DeleteSpecMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSpecMutationOptions(options), queryClient);
+    }
+    export const getGetSpecDesignVersionsUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/design/versions`
+}
+
+/**
+ * @summary Versions of the design
+ */
+export const getSpecDesignVersions = async (spaceKey: string,
+    specKey: string, options?: Parameters<typeof apiFetch>[1]): Promise<SpecDesignVersionItem[]> => {
+
+  return apiFetch<SpecDesignVersionItem[]>(getGetSpecDesignVersionsUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSpecDesignVersionsQueryKey = (spaceKey: string,
+    specKey: string,) => {
+    const queryKey = [
+    `/api/spaces/${spaceKey}/specs/${specKey}/design/versions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getGetSpecDesignVersionsQueryOptions = <TData = Awaited<ReturnType<typeof getSpecDesignVersions>>, TError = ErrorType<ProblemBody>>(spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSpecDesignVersionsQueryKey(spaceKey,specKey);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSpecDesignVersions>>> = ({ signal }) => getSpecDesignVersions(spaceKey,specKey, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: spaceKey !== null && spaceKey !== undefined && specKey !== null && specKey !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> }
+}
+
+export type GetSpecDesignVersionsQueryResult = NonNullable<Awaited<ReturnType<typeof getSpecDesignVersions>>>
+export type GetSpecDesignVersionsQueryError = ErrorType<ProblemBody>
+
+
+/** @summary Versions of the design */
+export function useGetSpecDesignVersions<TData = Awaited<ReturnType<typeof getSpecDesignVersions>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpecDesignVersions>>,
+          TError,
+          Awaited<ReturnType<typeof getSpecDesignVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> }
+/** @summary Versions of the design */
+export function useGetSpecDesignVersions<TData = Awaited<ReturnType<typeof getSpecDesignVersions>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpecDesignVersions>>,
+          TError,
+          Awaited<ReturnType<typeof getSpecDesignVersions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> }
+/** @summary Versions of the design */
+export function useGetSpecDesignVersions<TData = Awaited<ReturnType<typeof getSpecDesignVersions>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> }
+/** @summary Versions of the design */
+export function useGetSpecDesignVersions<TData = Awaited<ReturnType<typeof getSpecDesignVersions>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> } {
+
+  const queryOptions = getGetSpecDesignVersionsQueryOptions(spaceKey,specKey,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetSpecDesignVersionUrl = (spaceKey: string,
+    specKey: string,
+    number: number,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/design/versions/${number}`
+}
+
+/**
+ * @summary One version of the design
+ */
+export const getSpecDesignVersion = async (spaceKey: string,
+    specKey: string,
+    number: number, options?: Parameters<typeof apiFetch>[1]): Promise<SpecDesignVersionDetail> => {
+
+  return apiFetch<SpecDesignVersionDetail>(getGetSpecDesignVersionUrl(spaceKey,specKey,number),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSpecDesignVersionQueryKey = (spaceKey: string,
+    specKey: string,
+    number: number,) => {
+    const queryKey = [
+    `/api/spaces/${spaceKey}/specs/${specKey}/design/versions/${number}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getGetSpecDesignVersionQueryOptions = <TData = Awaited<ReturnType<typeof getSpecDesignVersion>>, TError = ErrorType<ProblemBody>>(spaceKey: string,
+    specKey: string,
+    number: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSpecDesignVersionQueryKey(spaceKey,specKey,number);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSpecDesignVersion>>> = ({ signal }) => getSpecDesignVersion(spaceKey,specKey,number, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: spaceKey !== null && spaceKey !== undefined && specKey !== null && specKey !== undefined && number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> }
+}
+
+export type GetSpecDesignVersionQueryResult = NonNullable<Awaited<ReturnType<typeof getSpecDesignVersion>>>
+export type GetSpecDesignVersionQueryError = ErrorType<ProblemBody>
+
+
+/** @summary One version of the design */
+export function useGetSpecDesignVersion<TData = Awaited<ReturnType<typeof getSpecDesignVersion>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    number: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpecDesignVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getSpecDesignVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> }
+/** @summary One version of the design */
+export function useGetSpecDesignVersion<TData = Awaited<ReturnType<typeof getSpecDesignVersion>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    number: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpecDesignVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getSpecDesignVersion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> }
+/** @summary One version of the design */
+export function useGetSpecDesignVersion<TData = Awaited<ReturnType<typeof getSpecDesignVersion>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    number: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> }
+/** @summary One version of the design */
+export function useGetSpecDesignVersion<TData = Awaited<ReturnType<typeof getSpecDesignVersion>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    number: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpecDesignVersion>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> } {
+
+  const queryOptions = getGetSpecDesignVersionQueryOptions(spaceKey,specKey,number,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSpecDesignVersion>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getExportSpecUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/export`
+}
+
+/**
+ * @summary The spec as three Markdown files in a zip
+ */
+export const exportSpec = async (spaceKey: string,
+    specKey: string, options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
+
+  return apiFetch<unknown>(getExportSpecUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSpecQueryKey = (spaceKey: string,
+    specKey: string,) => {
+    const queryKey = [
+    `/api/spaces/${spaceKey}/specs/${specKey}/export`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportSpec>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getExportSpecQueryOptions = <TData = Awaited<ReturnType<typeof exportSpec>>, TError = ErrorType<ProblemBody>>(spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSpecQueryKey(spaceKey,specKey);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSpec>>> = ({ signal }) => exportSpec(spaceKey,specKey, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: spaceKey !== null && spaceKey !== undefined && specKey !== null && specKey !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> }
+}
+
+export type ExportSpecQueryResult = NonNullable<Awaited<ReturnType<typeof exportSpec>>>
+export type ExportSpecQueryError = ErrorType<ProblemBody>
+
+
+/** @summary The spec as three Markdown files in a zip */
+export function useExportSpec<TData = Awaited<ReturnType<typeof exportSpec>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSpec>>,
+          TError,
+          Awaited<ReturnType<typeof exportSpec>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> }
+/** @summary The spec as three Markdown files in a zip */
+export function useExportSpec<TData = Awaited<ReturnType<typeof exportSpec>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSpec>>,
+          TError,
+          Awaited<ReturnType<typeof exportSpec>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> }
+/** @summary The spec as three Markdown files in a zip */
+export function useExportSpec<TData = Awaited<ReturnType<typeof exportSpec>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> }
+/** @summary The spec as three Markdown files in a zip */
+export function useExportSpec<TData = Awaited<ReturnType<typeof exportSpec>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpec>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> } {
+
+  const queryOptions = getExportSpecQueryOptions(spaceKey,specKey,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpec>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getExportSpecFileUrl = (spaceKey: string,
+    specKey: string,
+    file: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/export/${file}`
+}
+
+/**
+ * @summary One Markdown file of the spec
+ */
+export const exportSpecFile = async (spaceKey: string,
+    specKey: string,
+    file: string, options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
+
+  return apiFetch<unknown>(getExportSpecFileUrl(spaceKey,specKey,file),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportSpecFileQueryKey = (spaceKey: string,
+    specKey: string,
+    file: string,) => {
+    const queryKey = [
+    `/api/spaces/${spaceKey}/specs/${specKey}/export/${file}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportSpecFile>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getExportSpecFileQueryOptions = <TData = Awaited<ReturnType<typeof exportSpecFile>>, TError = ErrorType<ProblemBody>>(spaceKey: string,
+    specKey: string,
+    file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportSpecFileQueryKey(spaceKey,specKey,file);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportSpecFile>>> = ({ signal }) => exportSpecFile(spaceKey,specKey,file, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: spaceKey !== null && spaceKey !== undefined && specKey !== null && specKey !== undefined && file !== null && file !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> }
+}
+
+export type ExportSpecFileQueryResult = NonNullable<Awaited<ReturnType<typeof exportSpecFile>>>
+export type ExportSpecFileQueryError = ErrorType<ProblemBody>
+
+
+/** @summary One Markdown file of the spec */
+export function useExportSpecFile<TData = Awaited<ReturnType<typeof exportSpecFile>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    file: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSpecFile>>,
+          TError,
+          Awaited<ReturnType<typeof exportSpecFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> }
+/** @summary One Markdown file of the spec */
+export function useExportSpecFile<TData = Awaited<ReturnType<typeof exportSpecFile>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportSpecFile>>,
+          TError,
+          Awaited<ReturnType<typeof exportSpecFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> }
+/** @summary One Markdown file of the spec */
+export function useExportSpecFile<TData = Awaited<ReturnType<typeof exportSpecFile>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> }
+/** @summary One Markdown file of the spec */
+export function useExportSpecFile<TData = Awaited<ReturnType<typeof exportSpecFile>>, TError = ErrorType<ProblemBody>>(
+ spaceKey: string,
+    specKey: string,
+    file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportSpecFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> } {
+
+  const queryOptions = getExportSpecFileQueryOptions(spaceKey,specKey,file,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportSpecFile>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getCreateSpecUrl = (spaceKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs`
+}
+
+/**
+ * @summary A new spec in the space
+ */
+export const createSpec = async (spaceKey: string,
+    createSpecRequest: CreateSpecRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getCreateSpecUrl(spaceKey),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createSpecRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateSpecMutationKey = () => ['createSpec'] as const;
+
+export const getCreateSpecMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSpec>>, TError,CreateSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSpec>>, TError,CreateSpecMutationVariables, TContext> => {
+
+const mutationKey = getCreateSpecMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSpec>>, CreateSpecMutationVariables> = (props) => {
+          const {spaceKey,data} = props ?? {};
+
+          return  createSpec(spaceKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSpecMutationResult = NonNullable<Awaited<ReturnType<typeof createSpec>>>
+    export type CreateSpecMutationBody = BodyType<CreateSpecRequest>
+    export type CreateSpecMutationError = ErrorType<ProblemBody>
+    export type CreateSpecMutationVariables = {spaceKey: string;data: BodyType<CreateSpecRequest>}
+
+    /** @summary A new spec in the space */
+export const useCreateSpec = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSpec>>, TError,CreateSpecMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSpec>>,
+        TError,
+        CreateSpecMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSpecMutationOptions(options), queryClient);
+    }
+    export const getChangeSpecOwnerUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/owner`
+}
+
+/**
+ * @summary Hand the spec to someone else
+ */
+export const changeSpecOwner = async (spaceKey: string,
+    specKey: string,
+    changeSpecOwnerRequest: ChangeSpecOwnerRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getChangeSpecOwnerUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeSpecOwnerRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeSpecOwnerMutationKey = () => ['changeSpecOwner'] as const;
+
+export const getChangeSpecOwnerMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeSpecOwner>>, TError,ChangeSpecOwnerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeSpecOwner>>, TError,ChangeSpecOwnerMutationVariables, TContext> => {
+
+const mutationKey = getChangeSpecOwnerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeSpecOwner>>, ChangeSpecOwnerMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  changeSpecOwner(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeSpecOwnerMutationResult = NonNullable<Awaited<ReturnType<typeof changeSpecOwner>>>
+    export type ChangeSpecOwnerMutationBody = BodyType<ChangeSpecOwnerRequest>
+    export type ChangeSpecOwnerMutationError = ErrorType<ProblemBody>
+    export type ChangeSpecOwnerMutationVariables = {spaceKey: string;specKey: string;data: BodyType<ChangeSpecOwnerRequest>}
+
+    /** @summary Hand the spec to someone else */
+export const useChangeSpecOwner = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeSpecOwner>>, TError,ChangeSpecOwnerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeSpecOwner>>,
+        TError,
+        ChangeSpecOwnerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeSpecOwnerMutationOptions(options), queryClient);
+    }
+    export const getAddSpecRequirementUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/requirements`
+}
+
+/**
+ * @summary Add a requirement
+ */
+export const addSpecRequirement = async (spaceKey: string,
+    specKey: string,
+    requirementInput: RequirementInput, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getAddSpecRequirementUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requirementInput)
+  }
+);}
+
+
+
+
+
+export const getAddSpecRequirementMutationKey = () => ['addSpecRequirement'] as const;
+
+export const getAddSpecRequirementMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSpecRequirement>>, TError,AddSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addSpecRequirement>>, TError,AddSpecRequirementMutationVariables, TContext> => {
+
+const mutationKey = getAddSpecRequirementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addSpecRequirement>>, AddSpecRequirementMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  addSpecRequirement(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddSpecRequirementMutationResult = NonNullable<Awaited<ReturnType<typeof addSpecRequirement>>>
+    export type AddSpecRequirementMutationBody = BodyType<RequirementInput>
+    export type AddSpecRequirementMutationError = ErrorType<ProblemBody>
+    export type AddSpecRequirementMutationVariables = {spaceKey: string;specKey: string;data: BodyType<RequirementInput>}
+
+    /** @summary Add a requirement */
+export const useAddSpecRequirement = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSpecRequirement>>, TError,AddSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addSpecRequirement>>,
+        TError,
+        AddSpecRequirementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddSpecRequirementMutationOptions(options), queryClient);
+    }
+    export const getEditSpecRequirementUrl = (spaceKey: string,
+    specKey: string,
+    code: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/requirements/${code}`
+}
+
+/**
+ * @summary Change a requirement
+ */
+export const editSpecRequirement = async (spaceKey: string,
+    specKey: string,
+    code: string,
+    requirementInput: RequirementInput, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getEditSpecRequirementUrl(spaceKey,specKey,code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requirementInput)
+  }
+);}
+
+
+
+
+
+export const getEditSpecRequirementMutationKey = () => ['editSpecRequirement'] as const;
+
+export const getEditSpecRequirementMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpecRequirement>>, TError,EditSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editSpecRequirement>>, TError,EditSpecRequirementMutationVariables, TContext> => {
+
+const mutationKey = getEditSpecRequirementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editSpecRequirement>>, EditSpecRequirementMutationVariables> = (props) => {
+          const {spaceKey,specKey,code,data} = props ?? {};
+
+          return  editSpecRequirement(spaceKey,specKey,code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditSpecRequirementMutationResult = NonNullable<Awaited<ReturnType<typeof editSpecRequirement>>>
+    export type EditSpecRequirementMutationBody = BodyType<RequirementInput>
+    export type EditSpecRequirementMutationError = ErrorType<ProblemBody>
+    export type EditSpecRequirementMutationVariables = {spaceKey: string;specKey: string;code: string;data: BodyType<RequirementInput>}
+
+    /** @summary Change a requirement */
+export const useEditSpecRequirement = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpecRequirement>>, TError,EditSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editSpecRequirement>>,
+        TError,
+        EditSpecRequirementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditSpecRequirementMutationOptions(options), queryClient);
+    }
+    export const getRemoveSpecRequirementUrl = (spaceKey: string,
+    specKey: string,
+    code: string,
+    params: RemoveSpecRequirementParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/spaces/${spaceKey}/specs/${specKey}/requirements/${code}?${stringifiedParams}` : `/api/spaces/${spaceKey}/specs/${specKey}/requirements/${code}`
+}
+
+/**
+ * @summary Remove a requirement
+ */
+export const removeSpecRequirement = async (spaceKey: string,
+    specKey: string,
+    code: string,
+    params: RemoveSpecRequirementParams, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getRemoveSpecRequirementUrl(spaceKey,specKey,code,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveSpecRequirementMutationKey = () => ['removeSpecRequirement'] as const;
+
+export const getRemoveSpecRequirementMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSpecRequirement>>, TError,RemoveSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeSpecRequirement>>, TError,RemoveSpecRequirementMutationVariables, TContext> => {
+
+const mutationKey = getRemoveSpecRequirementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeSpecRequirement>>, RemoveSpecRequirementMutationVariables> = (props) => {
+          const {spaceKey,specKey,code,params} = props ?? {};
+
+          return  removeSpecRequirement(spaceKey,specKey,code,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveSpecRequirementMutationResult = NonNullable<Awaited<ReturnType<typeof removeSpecRequirement>>>
+
+    export type RemoveSpecRequirementMutationError = ErrorType<ProblemBody>
+    export type RemoveSpecRequirementMutationVariables = {spaceKey: string;specKey: string;code: string;params: RemoveSpecRequirementParams}
+
+    /** @summary Remove a requirement */
+export const useRemoveSpecRequirement = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSpecRequirement>>, TError,RemoveSpecRequirementMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeSpecRequirement>>,
+        TError,
+        RemoveSpecRequirementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveSpecRequirementMutationOptions(options), queryClient);
+    }
+    export const getReorderSpecRequirementsUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/requirements/order`
+}
+
+/**
+ * @summary Put the requirements in a new order
+ */
+export const reorderSpecRequirements = async (spaceKey: string,
+    specKey: string,
+    reorderSpecRequirementsRequest: ReorderSpecRequirementsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getReorderSpecRequirementsUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reorderSpecRequirementsRequest)
+  }
+);}
+
+
+
+
+
+export const getReorderSpecRequirementsMutationKey = () => ['reorderSpecRequirements'] as const;
+
+export const getReorderSpecRequirementsMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderSpecRequirements>>, TError,ReorderSpecRequirementsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderSpecRequirements>>, TError,ReorderSpecRequirementsMutationVariables, TContext> => {
+
+const mutationKey = getReorderSpecRequirementsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderSpecRequirements>>, ReorderSpecRequirementsMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  reorderSpecRequirements(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderSpecRequirementsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderSpecRequirements>>>
+    export type ReorderSpecRequirementsMutationBody = BodyType<ReorderSpecRequirementsRequest>
+    export type ReorderSpecRequirementsMutationError = ErrorType<ProblemBody>
+    export type ReorderSpecRequirementsMutationVariables = {spaceKey: string;specKey: string;data: BodyType<ReorderSpecRequirementsRequest>}
+
+    /** @summary Put the requirements in a new order */
+export const useReorderSpecRequirements = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderSpecRequirements>>, TError,ReorderSpecRequirementsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderSpecRequirements>>,
+        TError,
+        ReorderSpecRequirementsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderSpecRequirementsMutationOptions(options), queryClient);
+    }
+    export const getAddSpecTaskUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/tasks`
+}
+
+/**
+ * @summary Add a task
+ */
+export const addSpecTask = async (spaceKey: string,
+    specKey: string,
+    taskInput: TaskInput, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getAddSpecTaskUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(taskInput)
+  }
+);}
+
+
+
+
+
+export const getAddSpecTaskMutationKey = () => ['addSpecTask'] as const;
+
+export const getAddSpecTaskMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSpecTask>>, TError,AddSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addSpecTask>>, TError,AddSpecTaskMutationVariables, TContext> => {
+
+const mutationKey = getAddSpecTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addSpecTask>>, AddSpecTaskMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  addSpecTask(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddSpecTaskMutationResult = NonNullable<Awaited<ReturnType<typeof addSpecTask>>>
+    export type AddSpecTaskMutationBody = BodyType<TaskInput>
+    export type AddSpecTaskMutationError = ErrorType<ProblemBody>
+    export type AddSpecTaskMutationVariables = {spaceKey: string;specKey: string;data: BodyType<TaskInput>}
+
+    /** @summary Add a task */
+export const useAddSpecTask = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSpecTask>>, TError,AddSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addSpecTask>>,
+        TError,
+        AddSpecTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddSpecTaskMutationOptions(options), queryClient);
+    }
+    export const getEditSpecTaskUrl = (spaceKey: string,
+    specKey: string,
+    code: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/tasks/${code}`
+}
+
+/**
+ * @summary Change a task
+ */
+export const editSpecTask = async (spaceKey: string,
+    specKey: string,
+    code: string,
+    taskInput: TaskInput, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getEditSpecTaskUrl(spaceKey,specKey,code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(taskInput)
+  }
+);}
+
+
+
+
+
+export const getEditSpecTaskMutationKey = () => ['editSpecTask'] as const;
+
+export const getEditSpecTaskMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpecTask>>, TError,EditSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editSpecTask>>, TError,EditSpecTaskMutationVariables, TContext> => {
+
+const mutationKey = getEditSpecTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editSpecTask>>, EditSpecTaskMutationVariables> = (props) => {
+          const {spaceKey,specKey,code,data} = props ?? {};
+
+          return  editSpecTask(spaceKey,specKey,code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditSpecTaskMutationResult = NonNullable<Awaited<ReturnType<typeof editSpecTask>>>
+    export type EditSpecTaskMutationBody = BodyType<TaskInput>
+    export type EditSpecTaskMutationError = ErrorType<ProblemBody>
+    export type EditSpecTaskMutationVariables = {spaceKey: string;specKey: string;code: string;data: BodyType<TaskInput>}
+
+    /** @summary Change a task */
+export const useEditSpecTask = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editSpecTask>>, TError,EditSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editSpecTask>>,
+        TError,
+        EditSpecTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditSpecTaskMutationOptions(options), queryClient);
+    }
+    export const getRemoveSpecTaskUrl = (spaceKey: string,
+    specKey: string,
+    code: string,
+    params: RemoveSpecTaskParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/spaces/${spaceKey}/specs/${specKey}/tasks/${code}?${stringifiedParams}` : `/api/spaces/${spaceKey}/specs/${specKey}/tasks/${code}`
+}
+
+/**
+ * @summary Remove a task
+ */
+export const removeSpecTask = async (spaceKey: string,
+    specKey: string,
+    code: string,
+    params: RemoveSpecTaskParams, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getRemoveSpecTaskUrl(spaceKey,specKey,code,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveSpecTaskMutationKey = () => ['removeSpecTask'] as const;
+
+export const getRemoveSpecTaskMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSpecTask>>, TError,RemoveSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeSpecTask>>, TError,RemoveSpecTaskMutationVariables, TContext> => {
+
+const mutationKey = getRemoveSpecTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeSpecTask>>, RemoveSpecTaskMutationVariables> = (props) => {
+          const {spaceKey,specKey,code,params} = props ?? {};
+
+          return  removeSpecTask(spaceKey,specKey,code,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveSpecTaskMutationResult = NonNullable<Awaited<ReturnType<typeof removeSpecTask>>>
+
+    export type RemoveSpecTaskMutationError = ErrorType<ProblemBody>
+    export type RemoveSpecTaskMutationVariables = {spaceKey: string;specKey: string;code: string;params: RemoveSpecTaskParams}
+
+    /** @summary Remove a task */
+export const useRemoveSpecTask = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSpecTask>>, TError,RemoveSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeSpecTask>>,
+        TError,
+        RemoveSpecTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveSpecTaskMutationOptions(options), queryClient);
+    }
+    export const getMoveSpecTaskUrl = (spaceKey: string,
+    specKey: string,
+    code: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/tasks/${code}/status`
+}
+
+/**
+ * @summary Change the status or the place of a task
+ */
+export const moveSpecTask = async (spaceKey: string,
+    specKey: string,
+    code: string,
+    moveSpecTaskRequest: MoveSpecTaskRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getMoveSpecTaskUrl(spaceKey,specKey,code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(moveSpecTaskRequest)
+  }
+);}
+
+
+
+
+
+export const getMoveSpecTaskMutationKey = () => ['moveSpecTask'] as const;
+
+export const getMoveSpecTaskMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveSpecTask>>, TError,MoveSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moveSpecTask>>, TError,MoveSpecTaskMutationVariables, TContext> => {
+
+const mutationKey = getMoveSpecTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moveSpecTask>>, MoveSpecTaskMutationVariables> = (props) => {
+          const {spaceKey,specKey,code,data} = props ?? {};
+
+          return  moveSpecTask(spaceKey,specKey,code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MoveSpecTaskMutationResult = NonNullable<Awaited<ReturnType<typeof moveSpecTask>>>
+    export type MoveSpecTaskMutationBody = BodyType<MoveSpecTaskRequest>
+    export type MoveSpecTaskMutationError = ErrorType<ProblemBody>
+    export type MoveSpecTaskMutationVariables = {spaceKey: string;specKey: string;code: string;data: BodyType<MoveSpecTaskRequest>}
+
+    /** @summary Change the status or the place of a task */
+export const useMoveSpecTask = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveSpecTask>>, TError,MoveSpecTaskMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moveSpecTask>>,
+        TError,
+        MoveSpecTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMoveSpecTaskMutationOptions(options), queryClient);
+    }
+    export const getSaveSpecDesignUrl = (spaceKey: string,
+    specKey: string,) => {
+
+
+
+
+  return `/api/spaces/${spaceKey}/specs/${specKey}/design`
+}
+
+/**
+ * @summary Save a new version of the design
+ */
+export const saveSpecDesign = async (spaceKey: string,
+    specKey: string,
+    saveSpecDesignRequest: SaveSpecDesignRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
+
+  return apiFetch<SpecSaved>(getSaveSpecDesignUrl(spaceKey,specKey),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveSpecDesignRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveSpecDesignMutationKey = () => ['saveSpecDesign'] as const;
+
+export const getSaveSpecDesignMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSpecDesign>>, TError,SaveSpecDesignMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveSpecDesign>>, TError,SaveSpecDesignMutationVariables, TContext> => {
+
+const mutationKey = getSaveSpecDesignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveSpecDesign>>, SaveSpecDesignMutationVariables> = (props) => {
+          const {spaceKey,specKey,data} = props ?? {};
+
+          return  saveSpecDesign(spaceKey,specKey,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveSpecDesignMutationResult = NonNullable<Awaited<ReturnType<typeof saveSpecDesign>>>
+    export type SaveSpecDesignMutationBody = BodyType<SaveSpecDesignRequest>
+    export type SaveSpecDesignMutationError = ErrorType<ProblemBody>
+    export type SaveSpecDesignMutationVariables = {spaceKey: string;specKey: string;data: BodyType<SaveSpecDesignRequest>}
+
+    /** @summary Save a new version of the design */
+export const useSaveSpecDesign = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSpecDesign>>, TError,SaveSpecDesignMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveSpecDesign>>,
+        TError,
+        SaveSpecDesignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveSpecDesignMutationOptions(options), queryClient);
+    }
+    export const getChangeSpecPhaseUrl = (spaceKey: string,
     specKey: string,) => {
 
 
@@ -307,9 +1759,9 @@ export const getChangeSpecPhaseUrl = (spaceKey: string,
  */
 export const changeSpecPhase = async (spaceKey: string,
     specKey: string,
-    changeSpecPhaseRequest: ChangeSpecPhaseRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+    changeSpecPhaseRequest: ChangeSpecPhaseRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
 
-  return apiFetch<void>(getChangeSpecPhaseUrl(spaceKey,specKey),
+  return apiFetch<SpecSaved>(getChangeSpecPhaseUrl(spaceKey,specKey),
   {
     ...options,
     method: 'POST',
@@ -381,9 +1833,9 @@ export const useChangeSpecPhase = <TError = ErrorType<ProblemBody>,
  */
 export const requestSpecApproval = async (spaceKey: string,
     specKey: string,
-    requestSpecApprovalRequest: RequestSpecApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
+    requestSpecApprovalRequest: RequestSpecApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSaved> => {
 
-  return apiFetch<string>(getRequestSpecApprovalUrl(spaceKey,specKey),
+  return apiFetch<SpecSaved>(getRequestSpecApprovalUrl(spaceKey,specKey),
   {
     ...options,
     method: 'POST',
@@ -517,3 +1969,111 @@ export const useDecideSpecApproval = <TError = ErrorType<ProblemBody>,
       > => {
       return useMutation(getDecideSpecApprovalMutationOptions(options), queryClient);
     }
+    export const getGetPeopleUrl = (params: GetPeopleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/people?${stringifiedParams}` : `/api/people`
+}
+
+/**
+ * @summary People who can see a space
+ */
+export const getPeople = async (params: GetPeopleParams, options?: Parameters<typeof apiFetch>[1]): Promise<PersonItem[]> => {
+
+  return apiFetch<PersonItem[]>(getGetPeopleUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPeopleQueryKey = (params?: GetPeopleParams,) => {
+    const queryKey = [
+    `/api/people`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPeople>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getGetPeopleQueryOptions = <TData = Awaited<ReturnType<typeof getPeople>>, TError = ErrorType<ProblemBody>>(params: GetPeopleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPeopleQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPeople>>> = ({ signal }) => getPeople(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> }
+}
+
+export type GetPeopleQueryResult = NonNullable<Awaited<ReturnType<typeof getPeople>>>
+export type GetPeopleQueryError = ErrorType<ProblemBody>
+
+
+/** @summary People who can see a space */
+export function useGetPeople<TData = Awaited<ReturnType<typeof getPeople>>, TError = ErrorType<ProblemBody>>(
+ params: GetPeopleParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPeople>>,
+          TError,
+          Awaited<ReturnType<typeof getPeople>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> }
+/** @summary People who can see a space */
+export function useGetPeople<TData = Awaited<ReturnType<typeof getPeople>>, TError = ErrorType<ProblemBody>>(
+ params: GetPeopleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPeople>>,
+          TError,
+          Awaited<ReturnType<typeof getPeople>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> }
+/** @summary People who can see a space */
+export function useGetPeople<TData = Awaited<ReturnType<typeof getPeople>>, TError = ErrorType<ProblemBody>>(
+ params: GetPeopleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> }
+/** @summary People who can see a space */
+export function useGetPeople<TData = Awaited<ReturnType<typeof getPeople>>, TError = ErrorType<ProblemBody>>(
+ params: GetPeopleParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPeople>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> } {
+
+  const queryOptions = getGetPeopleQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPeople>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

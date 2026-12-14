@@ -13,6 +13,11 @@ export interface SpecApprovalView {
   phase: SpecPhase;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   specVersion: number | string;
+  /**
+     * @nullable
+     * @pattern ^-?(?:0|[1-9]\d*)$
+     */
+  designNumber: number | string | null;
   approver: PersonRef;
   requestedBy: PersonRef;
   requestedAt: string;

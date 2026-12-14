@@ -5,9 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export interface SpecFile {
-  name: string;
-  path: string;
+export interface CreateSpecRequest {
+  title: string;
   /** @nullable */
-  pageId: string | null;
+  summary: string | null;
 }

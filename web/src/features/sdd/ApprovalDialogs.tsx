@@ -30,7 +30,7 @@ export function RequestApprovalForm({ spec, meId, onClose }: { spec: SpecItem; m
       onCancel={onClose}
       onSubmit={() =>
         request.mutate(
-          { spaceKey: spec.spaceKey, specKey: spec.key, data: { approverId: approver } },
+          { spaceKey: spec.spaceKey, specKey: spec.key, data: { revision: spec.revision, approverId: approver } },
           {
             onSuccess: async () => {
               await refresh()

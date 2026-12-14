@@ -27,7 +27,7 @@ export function SpecActions({ spec, meId }: { spec: SpecDetail; meId: string }) 
   const canAsk = spec.canManage && (item.phase === 'Requirements' || item.phase === 'Design')
 
   const move = (phase: SpecPhase) =>
-    change.mutate({ spaceKey: item.spaceKey, specKey: item.key, data: { phase } }, { onSuccess: () => refresh(), onError: showError })
+    change.mutate({ spaceKey: item.spaceKey, specKey: item.key, data: { revision: item.revision, phase } }, { onSuccess: () => refresh(), onError: showError })
 
   return (
     <div className="flex flex-wrap gap-2">

@@ -1,4 +1,4 @@
-import { AlertTriangleIcon, ArrowRightIcon, FileWarningIcon, HourglassIcon } from 'lucide-react'
+import { AlertTriangleIcon, ArrowRightIcon, HourglassIcon } from 'lucide-react'
 import type { SpecItem } from '@/api/models'
 import { Pill } from '@/components/crm/Pill'
 import { Person } from '@/components/crm/Person'
@@ -30,9 +30,7 @@ export function SpecList({ specs, meId, onOpen }: { specs: SpecItem[]; meId: str
                   {s.key} · v{s.version} · {s.spaceName}
                 </span>
                 <span className="mt-0.5 block font-heading text-lg leading-snug font-semibold text-balance">{s.title}</span>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {s.spaceKey}/{s.folder}/
-                </span>
+                {s.summary && <span className="line-clamp-2 block text-sm text-muted-foreground">{s.summary}</span>}
               </span>
               <ArrowRightIcon className="mt-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </span>
@@ -66,7 +64,7 @@ export function SpecList({ specs, meId, onOpen }: { specs: SpecItem[]; meId: str
                 <Person person={s.owner} />
               </span>
             </span>
-            {(s.pendingApproval || Number(s.changedCount) > 0 || s.filesMissing) && (
+            {(s.pendingApproval || Number(s.changedCount) > 0) && (
               <span className="flex flex-wrap items-center gap-1.5">
                 {s.pendingApproval && (
                   <Pill tone={waitsForMe ? 'navy' : 'light'}>
@@ -76,11 +74,6 @@ export function SpecList({ specs, meId, onOpen }: { specs: SpecItem[]; meId: str
                 {Number(s.changedCount) > 0 && (
                   <Pill tone="amber">
                     <AlertTriangleIcon /> {s.changedCount} changed after approval
-                  </Pill>
-                )}
-                {s.filesMissing && (
-                  <Pill tone="muted">
-                    <FileWarningIcon /> files missing
                   </Pill>
                 )}
               </span>

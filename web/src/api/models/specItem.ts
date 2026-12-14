@@ -12,11 +12,14 @@ export interface SpecItem {
   key: string;
   spaceKey: string;
   spaceName: string;
-  folder: string;
   title: string;
+  /** @nullable */
+  summary: string | null;
   phase: SpecPhase;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   version: number | string;
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  revision: number | string;
   owner: PersonRef;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   requirementCount: number | string;
@@ -32,7 +35,6 @@ export interface SpecItem {
   hoursTotal: number | string;
   /** @pattern ^-?(?:0|[1-9]\d*)$ */
   hoursDone: number | string;
-  filesMissing: boolean;
   pendingApproval: null | PendingApproval;
   updatedAt: string;
 }

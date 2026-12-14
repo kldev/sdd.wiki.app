@@ -9,8 +9,7 @@ export function TasksTab({ spec }: { spec: SpecDetail }) {
   if (spec.tasks.length === 0) {
     return (
       <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        No tasks yet. Write them in tasks.md as <span className="font-mono">## T1 Title</span> with <span className="font-mono">Covers: R1</span>,{' '}
-        <span className="font-mono">Status:</span>, <span className="font-mono">Owner: @login</span> and <span className="font-mono">Estimate: 8h</span>, or as a table.
+        No tasks yet. Each task (T1) says which requirements it covers, who does it and how many hours it takes.
       </p>
     )
   }
@@ -51,7 +50,7 @@ export function TasksTab({ spec }: { spec: SpecDetail }) {
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    {t.owner ? <Person person={t.owner} compact /> : <span className="font-mono">{t.ownerLogin ? `@${t.ownerLogin}` : 'nobody'}</span>}
+                    {t.assignee ? <Person person={t.assignee} compact /> : <span className="font-mono">nobody</span>}
                     <span className="flex items-center gap-2 font-mono">
                       {t.pullRequest && (
                         <span className="inline-flex items-center gap-0.5 text-primary">

@@ -6,7 +6,8 @@
  */
 import type { SpaceRole } from './spaceRole';
 import type { SpecApprovalView } from './specApprovalView';
-import type { SpecFile } from './specFile';
+import type { SpecChangeView } from './specChangeView';
+import type { SpecDesignView } from './specDesignView';
 import type { SpecItem } from './specItem';
 import type { SpecPhaseChangeView } from './specPhaseChangeView';
 import type { SpecRequirementView } from './specRequirementView';
@@ -14,11 +15,14 @@ import type { SpecTaskView } from './specTaskView';
 
 export interface SpecDetail {
   spec: SpecItem;
-  files: SpecFile[];
   requirements: SpecRequirementView[];
   tasks: SpecTaskView[];
+  design: SpecDesignView;
   approvals: SpecApprovalView[];
   phaseChanges: SpecPhaseChangeView[];
+  changes: SpecChangeView[];
   myRole: SpaceRole;
+  canEdit: boolean;
   canManage: boolean;
+  canDelete: boolean;
 }

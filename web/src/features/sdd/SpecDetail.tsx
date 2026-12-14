@@ -1,6 +1,5 @@
-import { ArrowLeftIcon, FileTextIcon } from 'lucide-react'
+import { ArrowLeftIcon, DownloadIcon, FileTextIcon } from 'lucide-react'
 import type { SpecDetail as Spec } from '@/api/models'
-import { docsHref } from '@/app/router'
 import { Person } from '@/components/crm/Person'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,6 +13,10 @@ import { progressOf } from './spec-labels'
 import { TasksTab } from './TasksTab'
 
 export type SpecTab = 'requirements' | 'design' | 'tasks' | 'history'
+
+/** The spec as Markdown, made by the server: all three files in a zip, or one of them. */
+const exportHref = (space: string, key: string, file?: string) =>
+  `/api/spaces/${encodeURIComponent(space)}/specs/${encodeURIComponent(key)}/export${file ? `/${file}` : ''}`
 
 function Stat({ label, value, sub, bad = false }: { label: string; value: string; sub: string; bad?: boolean }) {
   return (
@@ -47,9 +50,7 @@ export function SpecDetail({ spec, meId, tab, onTab, onBack }: { spec: Spec; meI
               </p>
               <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl">{item.title}</h2>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <a href={docsHref(`${item.spaceKey}/${item.folder}`)} className="font-mono text-xs font-medium text-primary underline decoration-signal underline-offset-2">
-                  {item.spaceKey}/{item.folder}/
-                </a>
+                <span className="font-mono text-xs font-medium uppercase">{item.spaceKey}</span>
                 <span>owner</span>
                 <Person person={item.owner} />
               </p>
@@ -72,18 +73,16 @@ export function SpecDetail({ spec, meId, tab, onTab, onBack }: { spec: Spec; meI
               sub={pending ? `${pending.approver.fullName} · ${pending.phase} v${pending.specVersion}` : 'see History for decisions'}
             />
           </div>
+          {item.summary && <p className="max-w-3xl text-sm text-muted-foreground">{item.summary}</p>}
           <div className="flex flex-wrap gap-2">
-            {spec.files.map((f) =>
-              f.pageId ? (
-                <a key={f.name} href={docsHref(`${item.spaceKey}/${f.path}`)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs hover:border-primary/40">
-                  <FileTextIcon className="size-3.5 text-primary" /> {f.name}
-                </a>
-              ) : (
-                <span key={f.name} className="inline-flex items-center gap-1 rounded-md border border-dashed px-2 py-1 font-mono text-xs text-muted-foreground">
-                  <FileTextIcon className="size-3.5" /> {f.name} missing
-                </span>
-              ),
-            )}
+            <a href={exportHref(item.spaceKey, item.key)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs hover:border-primary/40">
+              <DownloadIcon className="size-3.5 text-primary" /> Export as Markdown (.zip)
+            </a>
+            {['requirements.md', 'design.md', 'tasks.md'].map((file) => (
+              <a key={file} href={exportHref(item.spaceKey, item.key, file)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs hover:border-primary/40">
+                <FileTextIcon className="size-3.5 text-primary" /> {file}
+              </a>
+            ))}
           </div>
         </CardContent>
       </Card>

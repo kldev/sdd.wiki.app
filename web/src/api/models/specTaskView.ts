@@ -10,10 +10,12 @@ import type { SpecTaskStatus } from './specTaskStatus';
 export interface SpecTaskView {
   code: string;
   title: string;
-  status: SpecTaskStatus;
   /** @nullable */
-  ownerLogin: string | null;
-  owner: null | PersonRef;
+  notes: string | null;
+  status: SpecTaskStatus;
+  /** @pattern ^-?(?:0|[1-9]\d*)$ */
+  position: number | string;
+  assignee: null | PersonRef;
   /**
      * @nullable
      * @pattern ^-?(?:0|[1-9]\d*)$
