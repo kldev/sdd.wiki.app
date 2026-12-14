@@ -35,8 +35,8 @@ public sealed record SearchHit(
 public static class SearchPages
 {
     // snippet markers that never appear in Markdown, split into parts here, so no HTML ever comes from the server
-    private const char Start = '\u0002';
-    private const char Stop = '\u0003';
+    internal const char Start = '\u0002';
+    internal const char Stop = '\u0003';
 
     /// <summary>Front matter at the very start of a page (PostgreSQL regexp: . does not cross lines, so (.|\n) does).</summary>
     private const string FrontMatterPattern = @"^---\r?\n(.|\n)*?\r?\n---\r?\n";
@@ -115,7 +115,7 @@ public static class SearchPages
         );
     }
 
-    private static List<SnippetPart> Parts(string headline)
+    internal static List<SnippetPart> Parts(string headline)
     {
         var parts = new List<SnippetPart>();
         var rest = headline.ReplaceLineEndings(" ");
@@ -141,5 +141,10 @@ public static class SearchPages
 
 internal sealed class SearchEndpoints : IEndpointGroup
 {
-    public void Map(IEndpointRouteBuilder app) => SearchPages.Map(app.MapGroup("").WithTags("Search").RequireAuthorization());
+    public void Map(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("").WithTags("Search").RequireAuthorization();
+        SearchPages.Map(group);
+        SearchSpecs.Map(group);
+    }
 }

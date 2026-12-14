@@ -212,11 +212,15 @@ public static class ApiEndpoints
     public static class Search
     {
         public const string Pages = Prefix + "/search";
+        public const string Specs = Prefix + "/search/specs";
 
         public static string For(string q, string? space = null, int? limit = null) =>
             $"{Pages}?q={Uri.EscapeDataString(q)}"
             + (space is null ? "" : $"&space={Uri.EscapeDataString(space)}")
             + (limit is null ? "" : $"&limit={limit}");
+
+        public static string SpecsFor(string q, string? space = null) =>
+            $"{Specs}?q={Uri.EscapeDataString(q)}" + (space is null ? "" : $"&space={Uri.EscapeDataString(space)}");
     }
 
     /// <summary>Instance settings for an admin or the owner.</summary>

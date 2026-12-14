@@ -22,7 +22,9 @@ import type {
 import type {
   ProblemBody,
   SearchHit,
-  SearchPagesParams
+  SearchPagesParams,
+  SearchSpecsParams,
+  SpecSearchHit
 } from '../../models';
 
 import { apiFetch } from '../../mutator';
@@ -147,6 +149,114 @@ export function useSearchPages<TData = Awaited<ReturnType<typeof searchPages>>, 
   const queryOptions = getSearchPagesQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchPages>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSearchSpecsUrl = (params?: SearchSpecsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/search/specs?${stringifiedParams}` : `/api/search/specs`
+}
+
+/**
+ * @summary Full-text search in specs
+ */
+export const searchSpecs = async (params?: SearchSpecsParams, options?: Parameters<typeof apiFetch>[1]): Promise<SpecSearchHit[]> => {
+
+  return apiFetch<SpecSearchHit[]>(getSearchSpecsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchSpecsQueryKey = (params?: SearchSpecsParams,) => {
+    const queryKey = [
+    `/api/search/specs`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchSpecs>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getSearchSpecsQueryOptions = <TData = Awaited<ReturnType<typeof searchSpecs>>, TError = ErrorType<ProblemBody>>(params?: SearchSpecsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchSpecsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchSpecs>>> = ({ signal }) => searchSpecs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> }
+}
+
+export type SearchSpecsQueryResult = NonNullable<Awaited<ReturnType<typeof searchSpecs>>>
+export type SearchSpecsQueryError = ErrorType<ProblemBody>
+
+
+/** @summary Full-text search in specs */
+export function useSearchSpecs<TData = Awaited<ReturnType<typeof searchSpecs>>, TError = ErrorType<ProblemBody>>(
+ params: undefined |  SearchSpecsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchSpecs>>,
+          TError,
+          Awaited<ReturnType<typeof searchSpecs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> }
+/** @summary Full-text search in specs */
+export function useSearchSpecs<TData = Awaited<ReturnType<typeof searchSpecs>>, TError = ErrorType<ProblemBody>>(
+ params?: SearchSpecsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchSpecs>>,
+          TError,
+          Awaited<ReturnType<typeof searchSpecs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> }
+/** @summary Full-text search in specs */
+export function useSearchSpecs<TData = Awaited<ReturnType<typeof searchSpecs>>, TError = ErrorType<ProblemBody>>(
+ params?: SearchSpecsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> }
+/** @summary Full-text search in specs */
+export function useSearchSpecs<TData = Awaited<ReturnType<typeof searchSpecs>>, TError = ErrorType<ProblemBody>>(
+ params?: SearchSpecsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchSpecs>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> } {
+
+  const queryOptions = getSearchSpecsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchSpecs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

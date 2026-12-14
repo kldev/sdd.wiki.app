@@ -61,6 +61,12 @@ public sealed class Spec
     public DateTimeOffset CreatedAt { get; private init; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>The requirements with their stories and criteria as plain text, for search; kept by every change.</summary>
+    public string SearchRequirements { get; private set; } = "";
+
+    /// <summary>The tasks and the design as plain text, for search; kept by every change.</summary>
+    public string SearchDetails { get; private set; } = "";
+
     public IReadOnlyList<SpecRequirement> Requirements => _requirements;
     public IReadOnlyList<SpecTask> Tasks => _tasks;
     public IReadOnlyList<SpecApproval> Approvals => _approvals;
@@ -489,6 +495,31 @@ public sealed class Spec
     {
         Revision++;
         UpdatedAt = now;
+        IndexForSearch();
+    }
+
+    /// <summary>The text the database turns into the search vector (the requirements weigh more than tasks and design).</summary>
+    private void IndexForSearch()
+    {
+        SearchRequirements = string.Join(
+            '\n',
+            _requirements
+                .OrderBy(r => r.Position)
+                .Select(r =>
+                    string.Join(
+                        '\n',
+                        [
+                            $"{r.Code} {r.Title}",
+                            r.Story,
+                            .. r.Criteria.OrderBy(c => c.Position).Select(c => $"{r.Code}.{c.Number} {c.Text}"),
+                        ]
+                    )
+                )
+        );
+        SearchDetails = string.Join(
+            '\n',
+            [.. _tasks.OrderBy(t => t.Number).Select(t => string.Join('\n', $"{t.Code} {t.Title}", t.Notes)), DesignBody]
+        );
     }
 
     private void Record(SpecEdit edit, SpecChangeKind kind, string? target, string summary)

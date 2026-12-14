@@ -35,9 +35,9 @@ export function AppToolbar({ section }: { section: Section }) {
       </p>
 
       <div className="ml-auto flex items-center gap-2">
-        <button type="button" onClick={() => setSearch(true)} className="flex h-8 w-64 items-center gap-2 rounded-md border bg-card px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:w-9 max-md:justify-center">
+        <button type="button" onClick={() => setSearch(true)} className="flex h-8 w-64 items-center gap-2 rounded-md border bg-card px-2.5 text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:w-9 max-md:justify-center" aria-label="Search pages and specs (Ctrl K)">
           <SearchIcon className="size-4" />
-          <span className="max-md:hidden">Search pages</span>
+          <span className="max-md:hidden">Search</span>
           <kbd className="ml-auto rounded border bg-secondary px-1.5 font-mono text-[0.625rem] max-md:hidden">Ctrl K</kbd>
         </button>
         <NotificationsDrawer />

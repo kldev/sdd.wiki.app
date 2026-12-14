@@ -3,6 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using SddWiki.Api.Features.Search;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
@@ -37,6 +38,19 @@ public sealed class SpecTools(ISender sender, CurrentUser me, WikiDbContext db, 
         [Description("Only this phase: Requirements, Design, Tasks, Implementation or Done.")] SpecPhase? phase = null,
         CancellationToken ct = default
     ) => (await GetSpecs.Endpoint(space, phase, null, me, db, ct)).Value!;
+
+    [
+        McpServerTool(Name = "search_specs", ReadOnly = true),
+        Description(
+            "Full-text search in the specs you can see (key, title, summary, requirements with criteria, tasks and design); every word must match as the start of a word. Answers the spec key, phase and a snippet; read the whole spec with get_spec."
+        )
+    ]
+    public async Task<List<SpecSearchHit>> SearchSpecs(
+        [Description("What to look for, e.g. \"scorecard interview\".")] string query,
+        [Description("Only this space (its key, e.g. PRJ).")] string? space = null,
+        [Description("At most this many results, 1-50 (default 20).")] int? limit = null,
+        CancellationToken ct = default
+    ) => McpResults.Value(await Features.Search.SearchSpecs.Endpoint(query, space, limit, me, db, ct));
 
     [
         McpServerTool(Name = "get_spec", ReadOnly = true),

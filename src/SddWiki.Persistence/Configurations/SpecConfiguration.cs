@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 using SddWiki.Domain.Accounts;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
@@ -7,8 +8,11 @@ using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Persistence.Configurations;
 
-internal sealed class SpecConfiguration : IEntityTypeConfiguration<Spec>
+public sealed class SpecConfiguration : IEntityTypeConfiguration<Spec>
 {
+    /// <summary>The shadow column with the words of a spec, computed by PostgreSQL (see docs/search.md).</summary>
+    public const string SearchVector = "SearchVector";
+
     public void Configure(EntityTypeBuilder<Spec> builder)
     {
         builder.ToTable("specs");
@@ -21,6 +25,23 @@ internal sealed class SpecConfiguration : IEntityTypeConfiguration<Spec>
         builder.Property(s => s.Phase).HasConversion<string>().HasMaxLength(16);
         // two transactions changing the same spec: the second one fails instead of overwriting the first
         builder.Property(s => s.Revision).IsConcurrencyToken();
+        builder.Property(s => s.SearchRequirements).HasColumnName("search_requirements");
+        builder.Property(s => s.SearchDetails).HasColumnName("search_details");
+        // what search looks in, kept by PostgreSQL: key and title weigh most, then summary and requirements, then tasks and
+        // design (cut to 200 000 characters: a tsvector holds at most 1 MB). The key is written "SPEC 07": PostgreSQL would
+        // read "SPEC-07" as "spec" and the number -07, which a search for "SPEC-07" (spec, 07) never finds
+        builder
+            .Property<NpgsqlTsVector>(SearchVector)
+            .HasColumnName("search_vector")
+            .HasComputedColumnSql(
+                """
+                setweight(to_tsvector('simple', 'SPEC ' || CASE WHEN number < 10 THEN '0' ELSE '' END || number::text || ' ' || title), 'A')
+                || setweight(to_tsvector('simple', coalesce(summary, '') || ' ' || left(search_requirements, 200000)), 'B')
+                || setweight(to_tsvector('simple', left(search_details, 200000)), 'C')
+                """,
+                stored: true
+            );
+        builder.HasIndex(SearchVector).HasMethod("GIN");
         // SPEC-07 names one spec in a space
         builder.HasIndex(s => new { s.SpaceId, s.Number }).IsUnique();
         builder.HasOne<Space>().WithMany().HasForeignKey(s => s.SpaceId).OnDelete(DeleteBehavior.Cascade);

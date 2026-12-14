@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214094807_Notifications";
+    public override string LastMigrationId => "20261214100307_SpecSearch";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -831,6 +831,22 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("revision");
 
+                b.Property<string>("SearchDetails")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("search_details");
+
+                b.Property<string>("SearchRequirements")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("search_requirements");
+
+                b.Property<NpgsqlTsVector>("SearchVector")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("tsvector")
+                    .HasColumnName("search_vector")
+                    .HasComputedColumnSql("setweight(to_tsvector('simple', 'SPEC ' || CASE WHEN number < 10 THEN '0' ELSE '' END || number::text || ' ' || title), 'A')\n|| setweight(to_tsvector('simple', coalesce(summary, '') || ' ' || left(search_requirements, 200000)), 'B')\n|| setweight(to_tsvector('simple', left(search_details, 200000)), 'C')", true);
+
                 b.Property<Guid>("SpaceId")
                     .HasColumnType("uuid")
                     .HasColumnName("space_id");
@@ -859,6 +875,11 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OwnerId")
                     .HasDatabaseName("ix_specs_owner_id");
+
+                var index = b.HasIndex("SearchVector")
+                    .HasDatabaseName("ix_specs_search_vector");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "GIN");
 
                 b.HasIndex("SpaceId", "Number")
                     .IsUnique()

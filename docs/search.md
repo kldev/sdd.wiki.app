@@ -1,7 +1,9 @@
 # Search
 
-The search box (Ctrl+K) and `GET /api/search` find pages by their title, path, summary and text. It is PostgreSQL
-full-text search on a `tsvector` column - not `pgvector`, no embeddings, no AI, no extra service.
+The search box (Ctrl+K) finds pages and specs. `GET /api/search` searches pages by their title, path, summary and
+text; `GET /api/search/specs` searches specs by their key, title, summary, requirements with criteria, tasks and
+design. Both are PostgreSQL full-text search on a `tsvector` column - not `pgvector`, no embeddings, no AI, no extra
+service.
 
 ## How it works
 
@@ -62,13 +64,40 @@ The text is parsed with the `simple` dictionary: words are split and lower-cased
 A language-aware dictionary per space (`english`, a Polish one from an extension) would need a language setting on
 the space; not planned now.
 
+## Specs
+
+A spec is spread over several tables (requirements, criteria, tasks), and a generated column sees only its own row.
+So the spec keeps its text in two plain columns, written by the domain at every change (`Spec.IndexForSearch`, called
+from the same place that raises the revision):
+
+| Column | What is in it |
+|---|---|
+| `search_requirements` | each requirement as `R3 title`, its story and its criteria as `R3.2 text`, in order |
+| `search_details` | each task as `T5 title` with its notes, then the design (Markdown) |
+
+From those PostgreSQL computes `search_vector` on `specs` with a GIN index, like for pages:
+
+| Weight | Source |
+|---|---|
+| A | `SPEC 07` and the title |
+| B | summary and `search_requirements` |
+| C | `search_details`, cut to 200 000 characters |
+
+- **The key is written `SPEC 07`, with a space.** The `simple` parser reads `SPEC-07` as the word "spec" and the
+  number `-07`, which a search for "SPEC-07" (words `spec`, `07`) never finds.
+- **Same rules as pages:** only spaces the person may see, archived ones too; filters `space` and `limit`
+  (the Ctrl+K box asks for 4 specs next to 6 pages). The snippet comes from the summary and both text columns.
+- **Specs written before the search** were filled by the migration `SpecSearch` with the same text in SQL.
+- The MCP tool `search_specs` calls the same endpoint, so an agent finds specs the way the box does.
+
+```http
+GET /api/search/specs?q=scorecard&space=prj
+```
+
 ## What is not searched
 
-- **Specs.** Since specs are records in the database and not pages, their
-  requirements, criteria, design and tasks are not in `search_vector`. Planned: a `search_vector` on specs built the
-  same way (title A, requirement titles and criteria B, design and tasks C) and its hits merged into
-  `/api/search`.
-- Old versions of a page - only the current text.
+- Old versions of a page or of a design - only the current text.
+- Approvals, comments on decisions and the history of a spec.
 
 ## The EF Core warning at start-up
 
@@ -76,11 +105,12 @@ the space; not planned now.
 The property 'Page.SearchVector' has collection type 'NpgsqlTsVector' but is mapped as a scalar property.
 ```
 
-Harmless. `NpgsqlTsVector` is a collection of lexemes, so EF Core suggests mapping it as a list; here it is one
+The same comes for `Spec.SearchVector`. Harmless. `NpgsqlTsVector` is a collection of lexemes, so EF Core suggests mapping it as a list; here it is one
 `tsvector` column on purpose, mapped as a shadow property and never written by the application.
 
 ## Tests
 
-`tests/SddWiki.Api.Tests/SearchTests.cs` (search through the API, rights, snippet without front matter) and
-`DemoSeedTests.Search_finds_the_demo_pages` (typed words → expected demo pages) run on a real PostgreSQL in
-Testcontainers.
+`tests/SddWiki.Api.Tests/SearchTests.cs` (search through the API, rights, snippet without front matter),
+`SpecSearchTests.cs` (words in a requirement, criterion, task and design find the spec, the title counts most, the
+key, the text follows edits, rights) and `DemoSeedTests.Search_finds_the_demo_pages` (typed words → expected demo
+pages) run on a real PostgreSQL in Testcontainers.
