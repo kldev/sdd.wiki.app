@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NpgsqlTypes;
 using SddWiki.Api.Common.Endpoints;
@@ -36,6 +37,9 @@ public static class SearchPages
     // snippet markers that never appear in Markdown, split into parts here, so no HTML ever comes from the server
     private const char Start = '\u0002';
     private const char Stop = '\u0003';
+
+    /// <summary>Front matter at the very start of a page (PostgreSQL regexp: . does not cross lines, so (.|\n) does).</summary>
+    private const string FrontMatterPattern = @"^---\r?\n(.|\n)*?\r?\n---\r?\n";
 
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Search.Pages, Endpoint).WithName("Search pages").WithSummary("Full-text search");
@@ -89,7 +93,8 @@ public static class SearchPages
                 Snippet = EF
                     .Functions.ToTsQuery("simple", query)
                     .GetResultHeadline(
-                        p.Content,
+                        // the text without its front matter: title and tags are shown apart, "title: ... ---" is noise
+                        Regex.Replace(p.Content, FrontMatterPattern, ""),
                         $"StartSel={Start}, StopSel={Stop}, MaxWords=30, MinWords=12, MaxFragments=2, FragmentDelimiter=\" … \""
                     ),
             })
