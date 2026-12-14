@@ -11,7 +11,8 @@ using SddWiki.Persistence.Accounts;
 // Installation step: `dotnet SddWiki.Migrator.dll` applies the pending EF migrations, creates the owner account on the
 // first run (settings Owner:Login, Owner:FullName, Owner:Email) and exits. Exit code 0 lets docker compose start the app
 // (depends_on: service_completed_successfully). `--reset-owner-password` gives the owner a new temporary password;
-// `--seed` (Development only) adds the development accounts with the password wiki123 before the owner step.
+// `--seed` (Development only) adds the development accounts with the password wiki123 after the owner step. In
+// Development the owner comes from the repository .env (OWNER_*), the same file docker compose reads.
 var reset = args.Contains(OwnerCommand.ResetOption);
 var seed = args.Contains(SeedCommand.Option);
 
@@ -24,6 +25,8 @@ var builder = Host.CreateApplicationBuilder(
         ContentRootPath = AppContext.BaseDirectory,
     }
 );
+if (builder.Environment.IsDevelopment() && DotEnvSettings.AddTo(builder.Configuration) is { } dotEnv)
+    Console.WriteLine($"  Owner settings from {dotEnv}");
 var connectionString = builder.Configuration.GetConnectionString(PersistenceSetup.ConnectionStringName)
     ?? throw new InvalidOperationException(
         $"Missing connection string ConnectionStrings:{PersistenceSetup.ConnectionStringName} (env ConnectionStrings__{PersistenceSetup.ConnectionStringName})."
@@ -47,12 +50,14 @@ else
     log.Applied();
 }
 
-if (seed && await SeedCommand.RunAsync(db, builder.Environment, log, CancellationToken.None) is var seeded and not 0)
-    return seeded;
-
 var owner = builder.Configuration.GetSection(OwnerSettings.Section).Get<OwnerSettings>() ?? new OwnerSettings();
 var policy = new PasswordPolicy(builder.Configuration.GetValue(PasswordPolicy.MinLengthSetting, PasswordPolicy.DefaultMinLength));
-return await OwnerCommand.RunAsync(db, owner, policy, reset, log, CancellationToken.None);
+
+// the owner first, always from the settings; the seed only adds the other accounts
+var ownerResult = await OwnerCommand.RunAsync(db, owner, policy, reset, log, CancellationToken.None);
+if (ownerResult != 0 || !seed)
+    return ownerResult;
+return await SeedCommand.RunAsync(db, builder.Environment, log, CancellationToken.None);
 
 internal static partial class MigratorLog
 {

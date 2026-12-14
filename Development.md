@@ -62,14 +62,16 @@ CORS to set up. The Api alone answers on http://localhost:5180 (it serves the SP
 
 ## First sign-in
 
-On an empty database the Migrator creates the owner account from `appsettings.Development.json`: login `owner`.
-Its temporary password is **printed once in the Migrator's output** (valid 72 hours); at the first sign-in you set
-your own. To choose the starting password yourself, give it to the Migrator before the first run:
+On an empty database the Migrator creates the owner account from **`.env`** in the repository root - the same
+`OWNER_LOGIN`, `OWNER_FULL_NAME`, `OWNER_EMAIL` and `OWNER_PASSWORD` that docker compose uses (copy `.env-sample`
+to `.env` first). The Migrator prints `Owner settings from …/.env` when it read the file. Without `.env` it falls back
+to `appsettings.Development.json` (login `owner`).
 
-```bash
-Owner__Password=owner-local dotnet run --project src/SddWiki.Migrator        # bash
-$env:Owner__Password='owner-local'; dotnet run --project src/SddWiki.Migrator # PowerShell
-```
+- `OWNER_PASSWORD` set: that is the starting password (at least `PASSWORD_MIN_LENGTH` characters).
+- `OWNER_PASSWORD` empty: a temporary password is **printed once in the Migrator's output** (valid 72 hours).
+
+Either way the owner sets an own password at the first sign-in. Environment variables (`Owner__Password=…`) still win
+over `.env`. Only the `OWNER_*` keys and `PASSWORD_MIN_LENGTH` are read from the file, and only in Development.
 
 Lost it? Get a new temporary password:
 
@@ -81,7 +83,7 @@ The shortest password people may choose is `Passwords:MinLength` (6 by default; 
 
 ## Development accounts (seed)
 
-Ready-made accounts to sign in with, all with the password **`wiki123`** (stored as a bcrypt hash, work factor 12):
+Ready-made accounts besides the owner, all with the password **`wiki123`** (stored as a bcrypt hash, work factor 12):
 
 ```bash
 dotnet run --project src/SddWiki.Migrator -- --seed
@@ -89,16 +91,14 @@ dotnet run --project src/SddWiki.Migrator -- --seed
 
 | Login | Role | Name |
 |---|---|---|
-| `amorgan` | Owner - only when the database has no owner yet | Alex Morgan |
 | `pnair` | Admin | Priya Nair |
 | `tsilva` | Member | Tomás Silva |
 | `lfischer` | Member | Lena Fischer |
 | `sokafor` | Member | Sam Okafor |
 
 - The accounts are active and do not ask for a new password at the first sign-in.
-- Run it on a fresh database **before** the first plain Migrator run, and `amorgan` becomes the owner (the
-  Migrator then skips creating `owner`, because accounts exist). On a database that already has an owner the other
-  four are added.
+- The owner is never seeded: the Migrator creates it from `.env` first (see First sign-in), then `--seed` adds these
+  four. The order of runs does not matter - a plain run and a later `--seed` end up the same as `--seed` at once.
 - A login that already exists is left as it is, so `--seed` can run again.
 - It works only in the Development environment (`dotnet run` sets it through `launchSettings.json`); the Docker
   image refuses it, so a known password never reaches a real installation.

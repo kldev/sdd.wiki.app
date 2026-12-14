@@ -6,8 +6,9 @@ using SddWiki.Persistence;
 namespace SddWiki.Migrator;
 
 /// <summary>
-/// Development accounts: `dotnet run --project src/SddWiki.Migrator -- --seed`. Inserts fictional people, all with the
-/// password wiki123, active and without "set your own password". Accounts that already exist (by login) are left as
+/// Development accounts: `dotnet run --project src/SddWiki.Migrator -- --seed`. Runs after the owner step and inserts
+/// fictional people, all with the password wiki123, active and without "set your own password". Never the owner: that
+/// one always comes from the settings (.env). Accounts that already exist (by login) are left as
 /// they are, so it can run again. Refused outside the Development environment: a known password must never reach a
 /// real installation.
 /// </summary>
@@ -23,10 +24,9 @@ internal static class SeedCommand
 
     private sealed record Account(string Login, string FullName, string Email, string Role);
 
-    // the people of the design (web/src/data/app.ts); the owner only when the instance has none yet
+    // people of the design (web/src/data/app.ts), an Admin and Members - the owner is not seeded
     private static readonly Account[] Accounts =
     [
-        new("amorgan", "Alex Morgan", "alex@acme-dev.example", "Owner"),
         new("pnair", "Priya Nair", "priya@acme-dev.example", "Admin"),
         new("tsilva", "Tomás Silva", "tomas@acme-dev.example", "Member"),
         new("lfischer", "Lena Fischer", "lena@acme-dev.example", "Member"),
@@ -42,9 +42,8 @@ internal static class SeedCommand
         }
 
         var now = DateTimeOffset.UtcNow;
-        var hasOwner = await db.Users.AnyAsync(u => u.Role == Domain.Accounts.GlobalRole.Owner, ct);
         var added = new List<Account>();
-        foreach (var account in Accounts.Where(a => a.Role != "Owner" || !hasOwner))
+        foreach (var account in Accounts)
         {
             var rows = await db.Database.ExecuteSqlAsync(
                 $"""
