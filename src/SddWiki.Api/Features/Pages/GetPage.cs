@@ -21,7 +21,7 @@ public static class GetPage
         group.MapGet(ApiEndpoints.Pages.ById, ById).WithName("Get page").WithSummary("A page by its id");
     }
 
-    private static async Task<Results<Ok<PageDetail>, ProblemResult>> ByPath(
+    internal static async Task<Results<Ok<PageDetail>, ProblemResult>> ByPath(
         string spaceKey,
         [Description("Path inside the space, e.g. specs/SPEC-07-courier-route/design.md.")] string path,
         CurrentUser me,

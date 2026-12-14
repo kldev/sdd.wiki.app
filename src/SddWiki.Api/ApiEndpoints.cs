@@ -8,6 +8,9 @@ public static class ApiEndpoints
 
     public const string OpenApi = "/openapi/v1.json";
 
+    /// <summary>The MCP server for agents (Bearer personal access token).</summary>
+    public const string Mcp = "/mcp";
+
     /// <summary>The start page in one call.</summary>
     public const string Home = Prefix + "/home";
 
@@ -29,6 +32,11 @@ public static class ApiEndpoints
         public const string SessionById = Prefix + "/me/sessions/{sessionId:guid}";
 
         public static string SessionOf(Guid sessionId) => $"{Sessions}/{sessionId}";
+
+        public const string Tokens = Prefix + "/me/tokens";
+        public const string TokenById = Prefix + "/me/tokens/{tokenId:guid}";
+
+        public static string TokenOf(Guid tokenId) => $"{Tokens}/{tokenId}";
     }
 
     /// <summary>Accounts managed by an admin or the owner.</summary>

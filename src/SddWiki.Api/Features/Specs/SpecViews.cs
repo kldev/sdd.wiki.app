@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Features.Pages;
 using SddWiki.Api.Features.Spaces;
+using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
 using SddWiki.Domain.Spaces;
@@ -117,7 +118,7 @@ internal sealed record SpecAccess(Spec Spec, Space Space, User Me, SpaceRole Rol
 
     public bool CanDelete => Role == SpaceRole.Admin;
 
-    public SpecEdit Edit(int revision, DateTimeOffset now) => new(revision, Me.Id, now);
+    public SpecEdit Edit(int revision, DateTimeOffset now) => new(revision, Me.Id, now, ChangeOrigin.Current);
 }
 
 internal static class SpecViews

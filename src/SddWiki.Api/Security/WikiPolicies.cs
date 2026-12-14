@@ -11,4 +11,7 @@ public static class WikiPolicies
 
     /// <summary>Owner or Admin (and an own password set): managing accounts, sign-in settings, backups.</summary>
     public const string Admin = "admin";
+
+    /// <summary>An agent with a personal access token (Bearer): the MCP endpoint.</summary>
+    public const string Agent = "agent";
 }

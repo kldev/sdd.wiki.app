@@ -23,7 +23,7 @@ public static class GetTree
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Spaces.Tree, Endpoint).WithName("Get tree").WithSummary("Folders and pages of a space");
 
-    private static async Task<Results<Ok<List<TreeNode>>, ProblemResult>> Endpoint(
+    internal static async Task<Results<Ok<List<TreeNode>>, ProblemResult>> Endpoint(
         string spaceKey,
         CurrentUser me,
         WikiDbContext db,

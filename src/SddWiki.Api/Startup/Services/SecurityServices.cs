@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
@@ -41,6 +42,8 @@ public static class SecurityServices
 
             builder
                 .Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                // personal access tokens for agents, used only by the MCP endpoint (policy WikiPolicies.Agent)
+                .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthentication>(AccessTokenAuthentication.SchemeName, null)
                 // options come from wiki.oidc_settings through OidcOptionsSetup, not from here
                 .AddOpenIdConnect(OidcScheme.Name, _ => { })
                 .AddCookie(options =>
@@ -79,6 +82,9 @@ public static class SecurityServices
                         .Build()
                 )
                 .AddPolicy(WikiPolicies.SignedIn, policy => policy.RequireAuthenticatedUser())
+                .AddPolicy(WikiPolicies.Agent, policy =>
+                    policy.AddAuthenticationSchemes(AccessTokenAuthentication.SchemeName).RequireAuthenticatedUser()
+                )
                 .AddPolicy(WikiPolicies.Admin, policy =>
                     policy
                         .RequireAuthenticatedUser()

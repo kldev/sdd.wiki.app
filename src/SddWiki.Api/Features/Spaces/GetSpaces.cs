@@ -16,7 +16,7 @@ public static class GetSpaces
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Spaces.List, Endpoint).WithName("Get spaces").WithSummary("Spaces I can see");
 
-    private static async Task<Ok<List<SpaceItem>>> Endpoint(
+    internal static async Task<Ok<List<SpaceItem>>> Endpoint(
         [Description("false hides archived spaces (the menu); omitted lists them too.")] bool? archived,
         CurrentUser current,
         WikiDbContext db,

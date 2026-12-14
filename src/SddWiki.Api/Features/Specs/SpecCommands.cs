@@ -44,7 +44,15 @@ public static class CreateSpec
             if (!found.TryGet(out var access, out var failure))
                 return failure;
             var number = await db.NextSpecNumberAsync(access.Space.Id, cancellationToken);
-            var created = Spec.Create(access.Space.Id, number, command.Title, command.Summary, command.ActorId, clock.GetUtcNow());
+            var created = Spec.Create(
+                access.Space.Id,
+                number,
+                command.Title,
+                command.Summary,
+                command.ActorId,
+                clock.GetUtcNow(),
+                ChangeOrigin.Current
+            );
             if (!created.TryGet(out var spec, out failure))
                 return failure;
             db.Specs.Add(spec);

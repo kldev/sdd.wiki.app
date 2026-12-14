@@ -9,6 +9,7 @@ import { docsHref } from '@/app/router'
 import { initialsOf } from '@/lib/format'
 import { ChangePasswordCard } from './ChangePasswordCard'
 import { SessionsCard } from './SessionsCard'
+import { TokensCard } from './TokensCard'
 
 /** Who I am here and the spaces I can read, with my role in each (the server's answer). */
 function ProfileCard() {
@@ -61,7 +62,7 @@ export function AccountPage() {
   const me = useMe()
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Account" title="My account" description="Your password and the devices you are signed in on. Your name and role are set by an admin." />
+      <PageHeader eyebrow="Account" title="My account" description="Your password, the devices you are signed in on and the tokens your agents use. Your name and role are set by an admin." />
       <div className="grid gap-6 xl:grid-cols-3">
         <ProfileCard />
         {me.authSource === 'Local' ? (
@@ -73,6 +74,7 @@ export function AccountPage() {
         )}
         <SessionsCard />
       </div>
+      <TokensCard />
     </div>
   )
 }

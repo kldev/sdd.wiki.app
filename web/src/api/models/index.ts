@@ -5,6 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './accessTokensCreated';
+export * from './accessTokensCreateRequest';
+export * from './accessTokensItem';
 export * from './approvalDecision';
 export * from './approvalStatus';
 export * from './authSource';

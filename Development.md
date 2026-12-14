@@ -142,6 +142,36 @@ dotnet run --project src/SddWiki.Migrator -- --seed-demo
   lists of pages and authors are in `ItWiki.cs`. The spec text is in `ProjectSpecData.cs`, their designs in
   `Demo/Prj/designs/`, the phases and approvals in `ProjectSpecs.cs`.
 
+## Agents through MCP (Claude Code, Claude Desktop)
+
+The API serves an MCP server at `/mcp` (streamable HTTP, no sessions). An agent signs in with a personal access token and acts
+with exactly the rights of the person who made it.
+
+1. In the wiki open **My account → Access tokens for agents → New token**, give it a name and how long it lasts. The token
+   (`sddw_…`) is shown once; the wiki keeps only its hash and its first characters.
+2. Add the server to Claude Code (the dialog shows this command with the token filled in):
+
+   ```bash
+   claude mcp add --transport http sdd-wiki http://localhost:5180/mcp --header "Authorization: Bearer sddw_..."
+   ```
+
+   With `yarn dev` the dialog shows `http://localhost:5173/mcp`, which Vite forwards to the API; both addresses work.
+
+What the agent can do:
+
+| Tools | |
+|---|---|
+| `list_spaces`, `list_specs`, `get_spec`, `export_spec` | read specs (requirements with criteria R3.2, design, tasks T5, history) |
+| `create_spec`, `add_requirement`, `update_requirement`, `remove_requirement` | write requirements; criteria in EARS style |
+| `add_task`, `update_task`, `set_task_status`, `save_design` | write tasks and the design |
+| `search_pages`, `list_pages`, `read_page` | read wiki pages (no writing) |
+
+- Every change sends the spec's `revision`; an old one is refused with `spec.stale`, the agent reads the spec again and repeats.
+- Changes show in the spec's History as "via MCP".
+- Phases, approvals and deleting a spec are not tools: they stay with people on the screen.
+- A token opens only `/mcp`, not the REST API; it stops working at once when revoked, when it expires or when its account
+  is blocked.
+
 ## Everyday tasks
 
 | Task | Command |

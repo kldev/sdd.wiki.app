@@ -19,6 +19,8 @@ public sealed class ProblemResult(int status, string title, IReadOnlyList<Proble
 
     public int? StatusCode => status;
 
+    public IReadOnlyList<Problem> Problems => problems;
+
     public static ProblemResult From(Failure failure) =>
         failure switch
         {

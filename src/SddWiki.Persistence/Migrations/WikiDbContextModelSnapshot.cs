@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214081329_SpecsInDatabase";
+    public override string LastMigrationId => "20261214085656_PersonalAccessTokens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -208,6 +208,63 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_oidc_settings_single_row", "id = '0193d2a0-0000-7000-8000-000000000001'");
                     });
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Accounts.PersonalAccessToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("hash");
+
+                b.Property<string>("Hint")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("hint");
+
+                b.Property<DateTimeOffset?>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_personal_access_tokens");
+
+                b.HasIndex("Hash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_personal_access_tokens_hash");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_personal_access_tokens_user_id");
+
+                b.ToTable("personal_access_tokens", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Accounts.Session", b =>
@@ -1157,6 +1214,16 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_external_identities_user_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Accounts.PersonalAccessToken", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_personal_access_tokens_user_id");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Accounts.Session", b =>

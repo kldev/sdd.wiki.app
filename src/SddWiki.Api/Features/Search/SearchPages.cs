@@ -44,7 +44,7 @@ public static class SearchPages
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Search.Pages, Endpoint).WithName("Search pages").WithSummary("Full-text search");
 
-    private static async Task<Results<Ok<List<SearchHit>>, ProblemResult>> Endpoint(
+    internal static async Task<Results<Ok<List<SearchHit>>, ProblemResult>> Endpoint(
         [Description("What to look for; every word must match, as the start of a word.")] string? q,
         [Description("Only this space (its key).")] string? space,
         [Description("Only pages with this tag.")] string? tag,

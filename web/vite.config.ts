@@ -20,6 +20,8 @@ export default defineConfig({
     // In development Vite serves the front and passes the API to SddWiki.Api (dotnet run, port 5180) - no CORS.
     proxy: {
       '/api': 'http://localhost:5180',
+      // the MCP server for agents: the token dialog shows this origin's /mcp
+      '/mcp': 'http://localhost:5180',
       '/health': 'http://localhost:5180',
       '/openapi': 'http://localhost:5180',
     },

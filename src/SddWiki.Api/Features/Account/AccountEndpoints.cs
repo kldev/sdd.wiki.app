@@ -18,5 +18,6 @@ internal sealed class AccountEndpoints : IEndpointGroup
         ChangePassword.Map(group);
         GetSessions.Map(group);
         EndSession.Map(group);
+        AccessTokens.Map(group);
     }
 }

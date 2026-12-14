@@ -22,7 +22,7 @@ public static class GetSpecs
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Specs.List, Endpoint).WithName("Get specs").WithSummary("Specs with their progress");
 
-    private static async Task<Ok<List<SpecItem>>> Endpoint(
+    internal static async Task<Ok<List<SpecItem>>> Endpoint(
         [Description("Only this space (its key).")] string? space,
         [Description("Only specs in this phase.")] SpecPhase? phase,
         [Description("Only specs with an approval waiting for me.")] bool? waitingForMe,
@@ -65,7 +65,7 @@ public static class GetSpec
     internal static void Map(RouteGroupBuilder group) =>
         group.MapGet(ApiEndpoints.Specs.ByKey, Endpoint).WithName("Get spec").WithSummary("A spec with everything in it");
 
-    private static async Task<Results<Ok<SpecDetail>, ProblemResult>> Endpoint(
+    internal static async Task<Results<Ok<SpecDetail>, ProblemResult>> Endpoint(
         string spaceKey,
         string specKey,
         CurrentUser current,
@@ -206,7 +206,7 @@ public static class ExportSpec
         return TypedResults.File(Encoding.UTF8.GetBytes(text), "text/markdown; charset=utf-8", $"{export.Name}-{file.ToLowerInvariant()}");
     }
 
-    private static async Task<Result<(SpecExport Files, string Name)>> ExportAsync(
+    internal static async Task<Result<(SpecExport Files, string Name)>> ExportAsync(
         WikiDbContext db,
         string spaceKey,
         string specKey,
