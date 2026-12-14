@@ -51,6 +51,8 @@ everywhere else the provider must use https.
 Full guide - prerequisites, first sign-in, everyday tasks, troubleshooting: [Development.md](Development.md).
 
 ```bash
+./manage.sh               # or .\manage.ps1 - menu: Docker, Api, front, migrations, seeds, status, tests
+```bash
 scripts/dev.sh            # or .\scripts\dev.ps1 - database in Docker, Migrator, then the Api on http://localhost:5180
 cd web && yarn dev        # front on http://localhost:5173, /api goes to the Api
 dotnet test               # domain tests and API tests on PostgreSQL in Testcontainers (needs Docker)
@@ -69,7 +71,7 @@ New migration: `dotnet ef migrations add <Name> --project src/SddWiki.Persistenc
 | `src/SddWiki.Migrator` | installation step: migrations |
 | `web` | React front (Vite), `yarn build` writes into `src/SddWiki.Api/wwwroot` |
 | `tests` | domain and API tests |
-| `scripts` | install and dev scripts, each as `.sh` and `.ps1` |
+| `scripts` | install, dev and the manage menu, each as `.sh` and `.ps1` |
 | `docs` | how parts of the system work: [search](docs/search.md) |
 
 Line endings are fixed in `.gitattributes`: LF everywhere, CRLF only for `.ps1`, `.cmd` and `.bat`.

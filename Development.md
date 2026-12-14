@@ -26,6 +26,17 @@ if you change `POSTGRES_USER`, `POSTGRES_PASSWORD` or `DB_PORT`, change the conn
 
 ## Run it
 
+The quickest way is the menu script: it asks what to do (everything in Docker, Api, front, migrations, seeds, status,
+stop, start over, tests). An action can also be given directly, e.g. `./manage.sh seed-demo`; `help` lists them.
+The files in the repository root only call `scripts/manage.sh` and `scripts/manage.ps1`.
+
+```bash
+./manage.sh                      # Linux, macOS, Git Bash
+.\manage.ps1                     # Windows PowerShell
+```
+
+Or step by step.
+
 Terminal 1 - database, migrations, Api:
 
 ```bash
