@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
@@ -45,7 +46,10 @@ public static class RestorePageVersion
             if (!restored.TryGet(out var version, out failure))
                 return failure;
             db.PageVersions.Add(version);
-            return (await db.SaveVersionAsync(baseVersion, cancellationToken)).Map(_ => new SavePage.Response(version.Number, true));
+            if (!(await db.SaveVersionAsync(baseVersion, cancellationToken)).TryGet(out _, out failure))
+                return failure;
+            await db.SyncSpecsAsync(found.Page.SpaceId, [found.Page.Path], command.AuthorId, version.CreatedAt, cancellationToken);
+            return new SavePage.Response(version.Number, true);
         }
     }
 }

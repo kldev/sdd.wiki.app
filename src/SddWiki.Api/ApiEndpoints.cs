@@ -119,6 +119,27 @@ public static class ApiEndpoints
         public static string DownloadOf(Guid pageId) => $"{Of(pageId)}/download";
     }
 
+    /// <summary>Specs (SDD): folders specs/SPEC-NN-…/ with requirements, design and tasks; the key in paths is SPEC-07.</summary>
+    public static class Specs
+    {
+        public const string List = Prefix + "/specs";
+        public const string ByKey = Spaces.ByKey + "/specs/{specKey}";
+        public const string Phase = ByKey + "/phase";
+        public const string Approvals = ByKey + "/approvals";
+        public const string Decision = Approvals + "/{approvalId:guid}/decision";
+
+        public static string ListOf(string? space = null) => space is null ? List : $"{List}?space={Uri.EscapeDataString(space)}";
+
+        public static string Of(string spaceKey, string specKey) => $"{Spaces.Of(spaceKey)}/specs/{specKey}";
+
+        public static string PhaseOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/phase";
+
+        public static string ApprovalsOf(string spaceKey, string specKey) => $"{Of(spaceKey, specKey)}/approvals";
+
+        public static string DecisionOf(string spaceKey, string specKey, Guid approvalId) =>
+            $"{ApprovalsOf(spaceKey, specKey)}/{approvalId}/decision";
+    }
+
     public static class Search
     {
         public const string Pages = Prefix + "/search";

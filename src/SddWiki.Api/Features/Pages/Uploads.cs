@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SddWiki.Api.Common.Http;
 using SddWiki.Api.Features.Spaces;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Content;
@@ -205,7 +206,10 @@ public static class Uploads
             }
 
             // a page saved by someone else meanwhile makes the whole upload a conflict: upload again to see the new plan
-            return (await db.SaveVersionAsync(0, cancellationToken)).Map(_ => results);
+            if (!(await db.SaveVersionAsync(0, cancellationToken)).TryGet(out _, out failure))
+                return failure;
+            await db.SyncSpecsAsync(space.Id, plan.Select(p => p.TargetPath), command.AuthorId, now, cancellationToken);
+            return results;
         }
 
         private static UploadedItem Result(UploadItem item, UploadOutcome outcome, Guid? pageId, int? version, string? because = null) =>

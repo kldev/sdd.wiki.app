@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain.Accounts;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
+using SddWiki.Domain.Specs;
 
 namespace SddWiki.Persistence;
 
@@ -23,6 +24,7 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
     public DbSet<PageVersion> PageVersions => Set<PageVersion>();
     public DbSet<PageLink> PageLinks => Set<PageLink>();
     public DbSet<Folder> Folders => Set<Folder>();
+    public DbSet<Spec> Specs => Set<Spec>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

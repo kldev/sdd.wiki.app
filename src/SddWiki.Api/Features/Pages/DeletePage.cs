@@ -1,5 +1,6 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
@@ -24,9 +25,16 @@ public static class DeletePage
 
     public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
     {
-        public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
-            (await db.PageForAsync(command.PageId, command.ActorId, SpaceRole.Admin, cancellationToken)).Then(access =>
-                access.Page.Delete(clock.GetUtcNow())
-            );
+        public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var access = await db.PageForAsync(command.PageId, command.ActorId, SpaceRole.Admin, cancellationToken);
+            if (!access.TryGet(out var found, out var failure))
+                return failure;
+            var now = clock.GetUtcNow();
+            if (!found.Page.Delete(now).TryGet(out _, out failure))
+                return failure;
+            await db.SyncSpecsAsync(found.Page.SpaceId, [found.Page.Path], command.ActorId, now, cancellationToken);
+            return Done.Value;
+        }
     }
 }

@@ -3,6 +3,7 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
 using SddWiki.Api.Features.Spaces;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Content;
@@ -108,6 +109,7 @@ public static class Folders
             foreach (var page in pages)
                 page.Delete(now);
             db.Folders.RemoveRange(folders);
+            await db.SyncSpecsAsync(spaceId, pages.Select(p => p.Path), command.ActorId, now, cancellationToken);
             return Done.Value;
         }
     }

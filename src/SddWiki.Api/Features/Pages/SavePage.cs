@@ -1,5 +1,6 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Content;
@@ -49,10 +50,10 @@ public static class SavePage
                 return new Response(page.CurrentVersion, false);
 
             db.PageVersions.Add(outcome.NewVersion);
-            return (await db.SaveVersionAsync(command.Edit.BaseVersion, cancellationToken)).Map(_ => new Response(
-                page.CurrentVersion,
-                true
-            ));
+            if (!(await db.SaveVersionAsync(command.Edit.BaseVersion, cancellationToken)).TryGet(out _, out failure))
+                return failure;
+            await db.SyncSpecsAsync(page.SpaceId, [page.Path], command.AuthorId, edit.Now, cancellationToken);
+            return new Response(page.CurrentVersion, true);
         }
     }
 }

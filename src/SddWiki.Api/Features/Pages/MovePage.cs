@@ -1,5 +1,6 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
@@ -28,7 +29,7 @@ public static class MovePage
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, pageId, request.NewPath), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -36,11 +37,13 @@ public static class MovePage
             if (!access.TryGet(out var found, out var failure))
                 return failure;
             var page = found.Page;
+            var oldPath = page.Path;
             if (!page.Move(command.NewPath).TryGet(out _, out failure))
                 return failure;
             if (await db.PagePathTakenAsync(page.SpaceId, page.Path, page.Id, cancellationToken))
                 return Fail.Conflict(new Problem("page.path_taken", "/newPath", $"There is already a page {page.Path}."));
             await db.DropFoldersAboveAsync(page.SpaceId, page.Path, cancellationToken);
+            await db.SyncSpecsAsync(page.SpaceId, [oldPath, page.Path], command.ActorId, clock.GetUtcNow(), cancellationToken);
             return Done.Value;
         }
     }
