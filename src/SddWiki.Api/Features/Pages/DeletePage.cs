@@ -1,10 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
-using SddWiki.Api.Features.Specs;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
+using SddWiki.Persistence.Specs;
 
 namespace SddWiki.Api.Features.Pages;
 

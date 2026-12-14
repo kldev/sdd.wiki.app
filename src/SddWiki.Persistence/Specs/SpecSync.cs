@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Specs;
-using SddWiki.Persistence;
 
-namespace SddWiki.Api.Features.Specs;
+namespace SddWiki.Persistence.Specs;
 
 /// <summary>
 /// Keeps specs in step with their pages. Every command that writes pages calls <see cref="SyncSpecsAsync"/> with the
 /// paths it touched (both paths of a move); pages outside a spec folder cost nothing. It runs inside the command's
-/// transaction, so a page and its spec change together or not at all.
+/// transaction, so a page and its spec change together or not at all. Used by the API page commands and by the
+/// Migrator demo seed (Development only), so both create specs the same way.
 /// </summary>
-internal static class SpecSync
+public static class SpecSync
 {
     extension(WikiDbContext db)
     {
