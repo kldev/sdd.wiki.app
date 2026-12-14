@@ -1,7 +1,0 @@
-# staging: like production, with its own database and host; TLS from cert-manager
-ingress:
-  enabled: true
-  host: sddwiki.staging.example.com
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
-  tlsSecret: sddwiki-staging-tls

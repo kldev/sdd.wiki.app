@@ -219,8 +219,8 @@ bucket `sddwiki-backups` - and **Run backup now**. How it works: [docs/backups.m
 
 ## Deploy to Kubernetes
 
-`deploy/deploy.sh` builds the image, pushes it to your registry and deploys the Helm chart to dev, staging or prod
-(`deploy/deploy.sh use staging`, then `deploy/deploy.sh release`). Settings, secrets and what the chart runs:
+`deploy/deploy.sh release` builds the image, pushes it to your registry and deploys the Helm chart to the production
+cluster (settings in `deploy/prod.env`). Secrets and what the chart runs:
 [deploy/README.md](deploy/README.md).
 
 ## External sign-in with Keycloak (optional)

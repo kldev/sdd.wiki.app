@@ -1,8 +1,8 @@
-# Defaults for every environment. values-<env>.yaml overrides them; deploy/deploy.sh adds the image and, when
-# deploy/env/<env>.secrets.env exists, the secret values.
+# Production settings. deploy/deploy.sh adds the image, the host from deploy/prod.env and, when deploy/prod.secrets.env
+# exists, the secret values.
 
 image:
-  # registry and name; deploy.sh sets it from REGISTRY in deploy/env/<env>.env
+  # registry and name; deploy.sh sets it from REGISTRY in deploy/prod.env
   repository: registry.example.com/sdd-wiki
   # empty: the chart's appVersion; deploy.sh sets the git commit it built
   tag: ""
@@ -19,10 +19,10 @@ strategy:
   type: Recreate
 
 # Connection string and the owner's starting password. Either an existing Secret with the keys
-# "connection-string" and "owner-password" (made by whoever runs the cluster - the safe way for production), or one
-# the chart creates from the two values below (deploy.sh fills them from deploy/env/<env>.secrets.env).
+# "connection-string" and "owner-password" (made in the cluster - see deploy/README.md), or one the chart creates from
+# the two values below (deploy.sh fills them from deploy/prod.secrets.env and clears existingSecret).
 secret:
-  existingSecret: ""
+  existingSecret: sddwiki-secrets
   connectionString: ""
   ownerPassword: ""
 
@@ -50,7 +50,7 @@ migrations:
 persistence:
   keys:
     enabled: true
-    size: 64Mi
+    size: 128Mi
     # empty: the cluster's default storage class
     storageClass: ""
     accessModes: [ReadWriteOnce]
@@ -65,22 +65,25 @@ service:
   port: 80
 
 ingress:
-  enabled: false
+  enabled: true
   # e.g. nginx, traefik; empty: the cluster's default class
   className: ""
+  # deploy.sh sets it from HOST in deploy/prod.env
   host: sddwiki.example.com
-  annotations: {}
-  # secret with the TLS certificate (made by cert-manager or by hand); empty: plain HTTP
-  tlsSecret: ""
+  # the certificate from cert-manager; without cert-manager: remove this and make the TLS secret by hand
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  # secret with the TLS certificate; empty: plain HTTP
+  tlsSecret: sddwiki-tls
 
 # The app sits behind the ingress: it takes the client address and https from X-Forwarded-* (audit log shows the
 # real IP, cookies are marked secure). Turn off only when nothing in front of the pod sets those headers.
 forwardedHeaders: true
 
 resources:
-  requests: { cpu: 100m, memory: 256Mi }
+  requests: { cpu: 200m, memory: 384Mi }
   # no CPU limit: throttling slows requests; memory is limited and .NET sizes its heap to it
-  limits: { memory: 512Mi }
+  limits: { memory: 768Mi }
 
 # extra environment variables for the app: [{ name: Logging__LogLevel__Default, value: Warning }]
 env: []

@@ -510,6 +510,5 @@ $RECYCLE.BIN/
 # task prompts for agents (local, not part of the repo)
 .instructions/
 
-# deploy: secrets per environment and the default environment of deploy/deploy.sh (local only)
-deploy/env/*.secrets.env
-deploy/.current-env
+# deploy: production secrets for deploy/deploy.sh (local only)
+deploy/prod.secrets.env
