@@ -14,7 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- demo pages of the IT department wiki (Migrator option seed-demo, Development only), read as demo/it/<path> -->
+    <!-- demo pages (Migrator option seed-demo, Development only): the IT wiki as demo/it/<path>, the project specs as demo/prj/<path> -->
     <EmbeddedResource Include="Demo\It\**\*.md" LogicalName="demo/it/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Demo\Prj\**\*.md" LogicalName="demo/prj/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

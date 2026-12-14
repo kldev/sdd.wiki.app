@@ -107,24 +107,37 @@ dotnet run --project src/SddWiki.Migrator -- --seed
 
 ## Demo content (seed-demo)
 
-A wiki to click through instead of an empty instance: the space **IT** ("IT department", visible to everyone) with
-sixteen pages of an internal IT department wiki.
+A wiki to click through instead of an empty instance: two spaces, both visible to everyone.
+
+- **IT** ("IT department"): sixteen pages of an internal IT department wiki.
+- **PRJ** ("Projects"): three fully written specs for the Specs (SDD) screen, each in another phase.
 
 ```bash
 dotnet run --project src/SddWiki.Migrator -- --seed-demo
 ```
 
-- It adds the development accounts first (as `--seed` does), then the space and the pages. Space roles: `pnair`
-  Admin, `tsilva` and `lfischer` Editors, `sokafor` Reader; the owner sees it as the instance owner.
-- Pages: C# conventions, .NET 10 and 11, Kubernetes basics, Helm charts, requests and limits, pod examples for .NET,
-  Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, and a React +
-  TanStack Start (SSR) starter. They link to each other, have front
-  matter (title, summary, tags) and are found by search.
-- It can run again: a space or a page that is already there (by key, by path) is left as it is, so your edits stay.
-  A demo page you deleted comes back on the next run.
+- It adds the development accounts first (as `--seed` does), then the spaces, pages and specs. It needs the instance
+  owner, which the Migrator's owner step creates on an empty database.
+- Space roles: `pnair` Admin, `tsilva` and `lfischer` Editors, `sokafor` Reader. In PRJ the owner is an Editor too:
+  the person who signs off the specs.
+- IT pages: C# conventions, .NET 10 and 11, Kubernetes basics, Helm charts, requests and limits, pod examples for
+  .NET, Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, and a
+  React + TanStack Start (SSR) starter. They link to each other, have front matter (title, summary, tags) and are
+  found by search.
+- PRJ specs (`specs/SPEC-NN-name/` with requirements.md, design.md and tasks.md):
+
+  | Spec | Phase | What it shows |
+  |---|---|---|
+  | SPEC-01 Applicant tracking system | Design | requirements rejected once with a comment, then approved |
+  | SPEC-02 Customer relationship management | Requirements | an approval asked of the owner, still pending: sign in as `owner` to decide it |
+  | SPEC-03 Mobile task app | Implementation | an approved requirement (R3) changed afterwards: version 2, tasks T4 and T5 marked for review, some tasks done |
+
+  Phases and approvals go through the same rules as the spec screen; the dates are spread over the last two months.
+- It can run again: a space, a page or a spec whose requirements.md is already there is left as it is, so your
+  edits stay. A demo page you deleted comes back on the next run.
 - Development only, like `--seed`: outside Development it exits with code 3 and adds nothing.
-- The pages are Markdown files in `src/SddWiki.Persistence/Demo/It/`, embedded in the assembly; the list of pages and
-  their authors is in `DemoContent.cs`.
+- The pages are Markdown files in `src/SddWiki.Persistence/Demo/It/` and `Demo/Prj/`, embedded in the assembly; the
+  lists of pages, authors and phases are in `ItWiki.cs` and `ProjectSpecs.cs`.
 
 ## Everyday tasks
 
