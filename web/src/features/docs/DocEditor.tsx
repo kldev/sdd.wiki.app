@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { cn } from 'cn'
 import { CircleAlertIcon, EyeIcon, SaveIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { getPage, useSavePage } from '@/api/endpoints/pages/pages'
@@ -30,6 +31,9 @@ export function DocEditor({ page, space, onOpen, onDone }: { page: PageDetail; s
   const save = useSavePage()
   const [raw, setRaw] = useState(() => normalize(page.content))
   const [note, setNote] = useState('')
+  // set by a Save click without a note: the field turns red and says why nothing was saved
+  const [askNote, setAskNote] = useState(false)
+  const noteField = useRef<HTMLInputElement>(null)
   const [base, setBase] = useState(Number(page.version))
   const [theirs, setTheirs] = useState<PageDetail | null>(null)
   const [showTheirs, setShowTheirs] = useState(false)
@@ -37,7 +41,12 @@ export function DocEditor({ page, space, onOpen, onDone }: { page: PageDetail; s
   const dirty = raw !== normalize(theirs?.content ?? page.content)
   const name = page.path.split('/').pop()
 
-  const submit = () =>
+  const submit = () => {
+    if (!note.trim()) {
+      setAskNote(true)
+      noteField.current?.focus()
+      return
+    }
     save.mutate(
       { pageId: page.id, data: { baseVersion: base, content: raw, note: note.trim() } },
       {
@@ -59,6 +68,7 @@ export function DocEditor({ page, space, onOpen, onDone }: { page: PageDetail; s
         },
       },
     )
+  }
 
   return (
     <div className="space-y-4">
@@ -69,15 +79,32 @@ export function DocEditor({ page, space, onOpen, onDone }: { page: PageDetail; s
           <p className="text-sm text-muted-foreground">Based on v{base}. Saving creates v{base + 1}; the earlier versions stay in the history.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Input aria-label="What changed" placeholder="What changed? (required)" className="w-72" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input
+            ref={noteField}
+            aria-label="What changed"
+            aria-invalid={askNote && !note.trim()}
+            aria-describedby="note-hint"
+            placeholder="What changed? (required)"
+            className={cn('w-72', askNote && !note.trim() && 'border-destructive focus-visible:ring-destructive/40')}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && dirty) submit()
+            }}
+          />
           <Button variant="ghost" onClick={onDone}>
             Cancel
           </Button>
-          <Button disabled={!dirty || !note.trim() || save.isPending} onClick={submit}>
+          <Button disabled={!dirty || save.isPending} onClick={submit}>
             <SaveIcon /> Save v{base + 1}
           </Button>
         </div>
       </div>
+      {dirty && !note.trim() && (
+        <p id="note-hint" role={askNote ? 'alert' : undefined} className={cn('-mt-2 text-right text-sm', askNote ? 'text-destructive' : 'text-muted-foreground')}>
+          Write what changed to save - the note goes into the history with v{base + 1}.
+        </p>
+      )}
       {theirs && (
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-signal/50 bg-signal/10 px-4 py-3 text-sm">
           <CircleAlertIcon className="size-4 shrink-0 text-shift-1-foreground" />
