@@ -105,6 +105,27 @@ dotnet run --project src/SddWiki.Migrator -- --seed
   image refuses it, so a known password never reaches a real installation.
 - The people are fictional (the same as in the design data); `acme-dev.example` is a reserved example domain.
 
+## Demo content (seed-demo)
+
+A wiki to click through instead of an empty instance: the space **IT** ("IT department", visible to everyone) with
+sixteen pages of an internal IT department wiki.
+
+```bash
+dotnet run --project src/SddWiki.Migrator -- --seed-demo
+```
+
+- It adds the development accounts first (as `--seed` does), then the space and the pages. Space roles: `pnair`
+  Admin, `tsilva` and `lfischer` Editors, `sokafor` Reader; the owner sees it as the instance owner.
+- Pages: C# conventions, .NET 10 and 11, Kubernetes basics, Helm charts, requests and limits, pod examples for .NET,
+  Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, and a React +
+  TanStack Start (SSR) starter. They link to each other, have front
+  matter (title, summary, tags) and are found by search.
+- It can run again: a space or a page that is already there (by key, by path) is left as it is, so your edits stay.
+  A demo page you deleted comes back on the next run.
+- Development only, like `--seed`: outside Development it exits with code 3 and adds nothing.
+- The pages are Markdown files in `src/SddWiki.Persistence/Demo/It/`, embedded in the assembly; the list of pages and
+  their authors is in `DemoContent.cs`.
+
 ## Everyday tasks
 
 | Task | Command |

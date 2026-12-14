@@ -11,17 +11,20 @@ using SddWiki.Persistence.Accounts;
 // Installation step: `dotnet SddWiki.Migrator.dll` applies the pending EF migrations, creates the owner account on the
 // first run (settings Owner:Login, Owner:FullName, Owner:Email) and exits. Exit code 0 lets docker compose start the app
 // (depends_on: service_completed_successfully). `--reset-owner-password` gives the owner a new temporary password;
-// `--seed` (Development only) adds the development accounts with the password wiki123 after the owner step. In
-// Development the owner comes from the repository .env (OWNER_*), the same file docker compose reads.
+// `--seed` (Development only) adds the development accounts with the password wiki123 after the owner step;
+// `--seed-demo` adds them and the demo content (the IT department wiki). In Development the owner comes from the
+// repository .env (OWNER_*), the same file docker compose reads.
 var reset = args.Contains(OwnerCommand.ResetOption);
-var seed = args.Contains(SeedCommand.Option);
+var demo = args.Contains(SeedCommand.DemoOption);
+var seed = demo || args.Contains(SeedCommand.Option);
+string[] ownOptions = [OwnerCommand.ResetOption, SeedCommand.Option, SeedCommand.DemoOption];
 
 // settings from the program's own folder (appsettings*.json are copied there), so `dotnet run --project ...` from the
 // repository root reads them too - not only from src/SddWiki.Migrator or /app/migrator in the image
 var builder = Host.CreateApplicationBuilder(
     new HostApplicationBuilderSettings
     {
-        Args = args.Where(a => a != OwnerCommand.ResetOption && a != SeedCommand.Option).ToArray(),
+        Args = args.Where(a => !ownOptions.Contains(a)).ToArray(),
         ContentRootPath = AppContext.BaseDirectory,
     }
 );
@@ -57,7 +60,7 @@ var policy = new PasswordPolicy(builder.Configuration.GetValue(PasswordPolicy.Mi
 var ownerResult = await OwnerCommand.RunAsync(db, owner, policy, reset, log, CancellationToken.None);
 if (ownerResult != 0 || !seed)
     return ownerResult;
-return await SeedCommand.RunAsync(db, builder.Environment, log, CancellationToken.None);
+return await SeedCommand.RunAsync(db, builder.Environment, demo, log, CancellationToken.None);
 
 internal static partial class MigratorLog
 {
@@ -78,7 +81,7 @@ internal static partial class MigratorLog
 
     [LoggerMessage(
         Level = LogLevel.Error,
-        Message = "--seed refused in environment {Environment}: development accounts only (DOTNET_ENVIRONMENT=Development)."
+        Message = "{Option} refused in environment {Environment}: development data only (DOTNET_ENVIRONMENT=Development)."
     )]
-    public static partial void SeedRefused(this ILogger logger, string environment);
+    public static partial void SeedRefused(this ILogger logger, string option, string environment);
 }

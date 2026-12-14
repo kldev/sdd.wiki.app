@@ -1,72 +1,54 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SddWiki.Persistence;
+using SddWiki.Persistence.Demo;
 
 namespace SddWiki.Migrator;
 
 /// <summary>
-/// Development accounts: `dotnet run --project src/SddWiki.Migrator -- --seed`. Runs after the owner step and inserts
-/// fictional people, all with the password wiki123, active and without "set your own password". Never the owner: that
-/// one always comes from the settings (.env). Accounts that already exist (by login) are left as
-/// they are, so it can run again. Refused outside the Development environment: a known password must never reach a
-/// real installation.
+/// Development data, refused outside the Development environment (a known password must never reach a real
+/// installation):
+/// <list type="bullet">
+/// <item>`--seed` - the development accounts (<see cref="DevelopmentAccounts"/>), password wiki123;</item>
+/// <item>`--seed-demo` - the accounts and the demo content: the IT department wiki (<see cref="DemoContent"/>).</item>
+/// </list>
+/// Both run after the owner step and can run again: what is already there is left as it is.
 /// </summary>
 internal static class SeedCommand
 {
     public const string Option = "--seed";
+    public const string DemoOption = "--seed-demo";
 
-    /// <summary>The password of every seeded account, for the docs and the console line.</summary>
-    public const string Password = "wiki123";
-
-    /// <summary>bcrypt of <see cref="Password"/>, work factor 12 like BcryptPasswordHasher - generated once, verified.</summary>
-    private const string PasswordHash = "$2a$12$8V10eIxRMO8seS0E07ojv.Y3fraJU1ugRyNfoFiRDFraWKzHGkygW";
-
-    private sealed record Account(string Login, string FullName, string Email, string Role);
-
-    // people of the design (web/src/data/app.ts), an Admin and Members - the owner is not seeded
-    private static readonly Account[] Accounts =
-    [
-        new("pnair", "Priya Nair", "priya@acme-dev.example", "Admin"),
-        new("tsilva", "Tomás Silva", "tomas@acme-dev.example", "Member"),
-        new("lfischer", "Lena Fischer", "lena@acme-dev.example", "Member"),
-        new("sokafor", "Sam Okafor", "sam@acme-dev.example", "Member"),
-    ];
-
-    public static async Task<int> RunAsync(WikiDbContext db, IHostEnvironment environment, ILogger log, CancellationToken ct)
+    public static async Task<int> RunAsync(WikiDbContext db, IHostEnvironment environment, bool demo, ILogger log, CancellationToken ct)
     {
         if (!environment.IsDevelopment())
         {
-            log.SeedRefused(environment.EnvironmentName);
+            log.SeedRefused(demo ? DemoOption : Option, environment.EnvironmentName);
             return 3;
         }
 
         var now = DateTimeOffset.UtcNow;
-        var added = new List<Account>();
-        foreach (var account in Accounts)
-        {
-            var rows = await db.Database.ExecuteSqlAsync(
-                $"""
-                INSERT INTO wiki.users (id, login, full_name, email, role, status, auth_source, password_hash,
-                    password_changed_at, must_change_password, failed_attempts, created_at, roles_reviewed_at)
-                VALUES ({Guid.CreateVersion7(now)}, {account.Login}, {account.FullName}, {account.Email}, {account.Role},
-                    'Active', 'Local', {PasswordHash}, {now}, false, 0, {now}, {now})
-                ON CONFLICT (login) DO NOTHING
-                """,
-                ct
-            );
-            if (rows > 0)
-                added.Add(account);
-        }
-
+        var added = await DevelopmentAccounts.SeedAsync(db, now, ct);
         Console.WriteLine();
         if (added.Count == 0)
-            Console.WriteLine("  Seed: every account is already there, nothing added.");
+            Console.WriteLine("  Seed: every development account is already there, nothing added.");
         else
         {
-            Console.WriteLine($"  Seed: {added.Count} account(s) added, password for each: {Password}");
+            Console.WriteLine($"  Seed: {added.Count} account(s) added, password for each: {DevelopmentAccounts.Password}");
             foreach (var a in added)
                 Console.WriteLine($"    {a.Login, -10} {a.Role, -7} {a.FullName}");
+        }
+
+        if (demo)
+        {
+            var report = await DemoContent.SeedAsync(db, now, ct);
+            Console.WriteLine();
+            Console.WriteLine(
+                report.SpaceCreated ? $"  Demo: space {report.SpaceKey} created." : $"  Demo: space {report.SpaceKey} is already there."
+            );
+            Console.WriteLine($"  Demo: {report.Added.Count} page(s) added, {report.Skipped.Count} already there.");
+            foreach (var path in report.Added)
+                Console.WriteLine($"    + {path}");
         }
         Console.WriteLine();
         return 0;
