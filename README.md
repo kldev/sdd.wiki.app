@@ -48,6 +48,8 @@ everywhere else the provider must use https.
 
 ## Develop
 
+Full guide - prerequisites, first sign-in, everyday tasks, troubleshooting: [Development.md](Development.md).
+
 ```bash
 scripts/dev.sh            # or .\scripts\dev.ps1 - database in Docker, Migrator, then the Api on http://localhost:5180
 cd web && yarn dev        # front on http://localhost:5173, /api goes to the Api
