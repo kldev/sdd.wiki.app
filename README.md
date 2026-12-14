@@ -70,6 +70,7 @@ New migration: `dotnet ef migrations add <Name> --project src/SddWiki.Persistenc
 | `web` | React front (Vite), `yarn build` writes into `src/SddWiki.Api/wwwroot` |
 | `tests` | domain and API tests |
 | `scripts` | install and dev scripts, each as `.sh` and `.ps1` |
+| `docs` | how parts of the system work: [search](docs/search.md) |
 
 Line endings are fixed in `.gitattributes`: LF everywhere, CRLF only for `.ps1`, `.cmd` and `.bat`.
 
