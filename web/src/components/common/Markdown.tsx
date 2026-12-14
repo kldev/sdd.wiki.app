@@ -14,7 +14,9 @@ export function Inline({ text }: { text: string }) {
     if (part.startsWith('**')) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
     const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
     if (link) {
-      return <a key={i} href={link[2]} className="font-medium text-primary underline decoration-signal decoration-2 underline-offset-2 hover:decoration-primary">{link[1]}</a>
+      // [x](/hb/a.md) names the space: the page is under /docs; relative links (a.md, ../a.md) resolve from the page's address
+      const href = /^\/[^/]+\/.+\.md(#.*)?$/i.test(link[2]) ? `/docs${link[2]}` : link[2]
+      return <a key={i} href={href}className="font-medium text-primary underline decoration-signal decoration-2 underline-offset-2 hover:decoration-primary">{link[1]}</a>
     }
     return <span key={i}>{part}</span>
   })
