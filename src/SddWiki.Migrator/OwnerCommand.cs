@@ -57,9 +57,9 @@ internal static class OwnerCommand
         else
             Console.WriteLine($"  Temporary password: {owner.TemporaryPassword}");
         Console.WriteLine(
-            owner.TemporaryPassword is null
-                ? "  Set your own password at the first sign-in."
-                : "  Sign in within 72 hours and set your own password."
+            !owner.MustChangePassword ? "  No password change at the first sign-in (Owner:MustChangePassword=false)."
+            : owner.TemporaryPassword is null ? "  Set your own password at the first sign-in."
+            : "  Sign in within 72 hours and set your own password."
         );
         Console.WriteLine();
         return 0;

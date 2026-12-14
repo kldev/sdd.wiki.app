@@ -35,6 +35,28 @@ public sealed class OwnerBootstrapTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Development_owner_keeps_the_starting_password_and_signs_in_at_once()
+    {
+        await using var db = await api.CreateMigratedDatabaseAsync();
+        var settings = new OwnerSettings
+        {
+            Login = "owner",
+            FullName = "Wiki Owner",
+            Email = "owner@example.com",
+            Password = "wiki123",
+            MustChangePassword = false,
+        };
+
+        var issued = await OwnerBootstrap.CreateAsync(db, settings, new PasswordPolicy(), new BcryptPasswordHasher(), Now, Ct);
+
+        Assert.True(issued.TryGet(out var owner, out _));
+        Assert.False(owner.MustChangePassword);
+        var user = await db.Users.SingleAsync(Ct);
+        Assert.Equal((UserStatus.Active, false, (DateTimeOffset?)Now), (user.Status, user.MustChangePassword, user.PasswordChangedAt));
+        Assert.IsType<SignedIn>(user.SignIn("wiki123", new BcryptPasswordHasher(), Now).Value);
+    }
+
+    [Fact]
     public async Task Weak_starting_password_is_refused_and_nothing_is_created()
     {
         await using var db = await api.CreateMigratedDatabaseAsync();

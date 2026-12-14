@@ -62,16 +62,17 @@ CORS to set up. The Api alone answers on http://localhost:5180 (it serves the SP
 
 ## First sign-in
 
-On an empty database the Migrator creates the owner account from **`.env`** in the repository root - the same
-`OWNER_LOGIN`, `OWNER_FULL_NAME`, `OWNER_EMAIL` and `OWNER_PASSWORD` that docker compose uses (copy `.env-sample`
-to `.env` first). The Migrator prints `Owner settings from …/.env` when it read the file. Without `.env` it falls back
-to `appsettings.Development.json` (login `owner`).
+On an empty database the Migrator creates the owner: **login `owner`, password `wiki123`**, active at once - no
+password change at the first sign-in. The same defaults come from `appsettings.Development.json` (`dotnet run`) and
+from `docker-compose.yml` (Docker), so no `.env` is needed.
 
-- `OWNER_PASSWORD` set: that is the starting password (at least `PASSWORD_MIN_LENGTH` characters).
-- `OWNER_PASSWORD` empty: a temporary password is **printed once in the Migrator's output** (valid 72 hours).
+To change them, copy `.env-sample` to `.env`: `OWNER_LOGIN`, `OWNER_FULL_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD` and
+`OWNER_MUST_CHANGE_PASSWORD` (`true` = the owner sets an own password at the first sign-in). Docker compose reads the
+file, and so does `dotnet run` of the Migrator in Development (it prints `Owner settings from …/.env`). Environment
+variables (`Owner__Password=…`) win over both.
 
-Either way the owner sets an own password at the first sign-in. Environment variables (`Owner__Password=…`) still win
-over `.env`. Only the `OWNER_*` keys and `PASSWORD_MIN_LENGTH` are read from the file, and only in Development.
+These defaults are for development only; a production installation gets its own compose file with an own owner
+password and the change at the first sign-in.
 
 Lost it? Get a new temporary password:
 
@@ -97,7 +98,7 @@ dotnet run --project src/SddWiki.Migrator -- --seed
 | `sokafor` | Member | Sam Okafor |
 
 - The accounts are active and do not ask for a new password at the first sign-in.
-- The owner is never seeded: the Migrator creates it from `.env` first (see First sign-in), then `--seed` adds these
+- The owner is never seeded: the Migrator creates it first from the settings (see First sign-in), then `--seed` adds these
   four. The order of runs does not matter - a plain run and a later `--seed` end up the same as `--seed` at once.
 - A login that already exists is left as it is, so `--seed` can run again.
 - It works only in the Development environment (`dotnet run` sets it through `launchSettings.json`); the Docker

@@ -16,6 +16,7 @@ internal static class DotEnvSettings
         ["OWNER_FULL_NAME"] = "Owner:FullName",
         ["OWNER_EMAIL"] = "Owner:Email",
         ["OWNER_PASSWORD"] = "Owner:Password",
+        ["OWNER_MUST_CHANGE_PASSWORD"] = "Owner:MustChangePassword",
         ["PASSWORD_MIN_LENGTH"] = "Passwords:MinLength",
     };
 

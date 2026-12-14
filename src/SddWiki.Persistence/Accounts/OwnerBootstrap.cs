@@ -15,13 +15,19 @@ public sealed class OwnerSettings
 
     /// <summary>Optional starting password; without it a temporary one is generated and printed once.</summary>
     public string? Password { get; init; }
+
+    /// <summary>
+    /// False: the starting <see cref="Password"/> is kept, no change at the first sign-in (development). Ignored without a
+    /// starting password - a generated one is always temporary.
+    /// </summary>
+    public bool MustChangePassword { get; init; } = true;
 }
 
 /// <summary>
 /// What the Migrator did with the owner. TemporaryPassword is the generated one, shown once and never stored in plain
 /// text; null when the starting password came from the settings (the installer already knows it).
 /// </summary>
-public sealed record OwnerIssued(string Login, string? TemporaryPassword);
+public sealed record OwnerIssued(string Login, string? TemporaryPassword, bool MustChangePassword = true);
 
 /// <summary>The first account of an installation, and the way back in when the owner's password is lost.</summary>
 public static class OwnerBootstrap
@@ -60,9 +66,11 @@ public static class OwnerBootstrap
         );
         if (!created.TryGet(out var owner, out var failure))
             return failure;
+        if (given is not null && !settings.MustChangePassword)
+            owner.KeepStartingPassword(now);
         db.Users.Add(owner);
         await db.SaveChangesAsync(ct);
-        return new OwnerIssued(owner.Login, given is null ? password : null);
+        return new OwnerIssued(owner.Login, given is null ? password : null, owner.MustChangePassword);
     }
 
     /// <summary>New temporary password for the owner (also unlocks the account).</summary>

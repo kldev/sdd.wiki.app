@@ -278,6 +278,19 @@ public sealed class User
         return Done.Value;
     }
 
+    /// <summary>
+    /// The starting password stays the person's own: no change at the first sign-in, the account is active at once.
+    /// For a development installation whose owner password is known (Owner:MustChangePassword=false).
+    /// </summary>
+    public void KeepStartingPassword(DateTimeOffset now)
+    {
+        PasswordChangedAt = now;
+        MustChangePassword = false;
+        TemporaryPasswordExpiresAt = null;
+        if (Status == UserStatus.Invited)
+            Status = UserStatus.Active;
+    }
+
     private void SetTemporaryPassword(string temporaryPassword, IPasswordHasher hasher, DateTimeOffset now)
     {
         PasswordHash = hasher.Hash(temporaryPassword);

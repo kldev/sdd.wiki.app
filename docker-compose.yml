@@ -31,12 +31,15 @@ services:
     entrypoint: ["dotnet", "SddWiki.Migrator.dll"]
     environment:
       ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=${POSTGRES_USER:-infra};Password=${POSTGRES_PASSWORD:-infra}
-      # the first account, created once on an empty database; its temporary password is printed by this container
+      # the first account, created once on an empty database. Development defaults: owner / wiki123, no change at the
+      # first sign-in. Not for production: that gets its own compose sample (own password, change at the first sign-in).
       Owner__Login: ${OWNER_LOGIN:-owner}
       Owner__FullName: ${OWNER_FULL_NAME:-Wiki Owner}
       Owner__Email: ${OWNER_EMAIL:-owner@example.com}
-      # optional starting password (at least PASSWORD_MIN_LENGTH characters); empty = a temporary one is generated and printed
-      Owner__Password: ${OWNER_PASSWORD:-}
+      # starting password, at least PASSWORD_MIN_LENGTH characters (an empty OWNER_PASSWORD also gives wiki123 here)
+      Owner__Password: ${OWNER_PASSWORD:-wiki123}
+      # false: the starting password is kept, the owner is not asked to change it at the first sign-in
+      Owner__MustChangePassword: ${OWNER_MUST_CHANGE_PASSWORD:-false}
       Passwords__MinLength: ${PASSWORD_MIN_LENGTH:-6}
     depends_on:
       db:
