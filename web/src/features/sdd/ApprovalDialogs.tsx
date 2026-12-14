@@ -1,25 +1,22 @@
 import { useState } from 'react'
-import { useGetSpace } from '@/api/endpoints/spaces/spaces'
 import { useDecideSpecApproval, useRequestSpecApproval } from '@/api/endpoints/specs/specs'
-import type { ApprovalDecision, PendingApproval, SpecItem } from '@/api/models'
+import type { ApprovalDecision, PendingApproval, PersonRef, SpecItem } from '@/api/models'
 import { Field } from '@/components/common/Field'
 import { DialogForm } from '@/components/common/FormDialog'
-import { SimpleSelect } from '@/components/common/SimpleSelect'
 import { Textarea } from '@/components/ui/textarea'
 import { fieldError, showError } from '@/lib/errors'
+import { PersonPicker } from './PersonPicker'
+import { useSpecErrors } from './spec-errors'
 import { phases, useSpecsRefresh } from './spec-labels'
 
 const phaseLabel = (id: string) => phases.find((p) => p.id === id)?.label ?? id
 
-/** Ask a member of the space to approve the current phase in this version. */
+/** Ask someone who can see the space to approve the current phase in this version. */
 export function RequestApprovalForm({ spec, meId, onClose }: { spec: SpecItem; meId: string; onClose: () => void }) {
-  const space = useGetSpace(spec.spaceKey)
   const request = useRequestSpecApproval()
   const refresh = useSpecsRefresh()
-  const [approver, setApprover] = useState('')
-  const people = (space.data?.members ?? [])
-    .filter((m) => m.status === 'Active' && m.userId !== meId)
-    .map((m) => ({ value: m.userId, label: `${m.fullName} (${m.role})` }))
+  const onError = useSpecErrors()
+  const [approver, setApprover] = useState<PersonRef | null>(null)
   return (
     <DialogForm
       title={`Ask for approval of the ${phaseLabel(spec.phase).toLowerCase()}`}
@@ -30,13 +27,13 @@ export function RequestApprovalForm({ spec, meId, onClose }: { spec: SpecItem; m
       onCancel={onClose}
       onSubmit={() =>
         request.mutate(
-          { spaceKey: spec.spaceKey, specKey: spec.key, data: { revision: spec.revision, approverId: approver } },
+          { spaceKey: spec.spaceKey, specKey: spec.key, data: { revision: spec.revision, approverId: approver?.id ?? '' } },
           {
             onSuccess: async () => {
               await refresh()
               onClose()
             },
-            onError: (e) => !fieldError(e, '/approverId') && showError(e),
+            onError: onError('/approverId'),
           },
         )
       }
@@ -45,9 +42,9 @@ export function RequestApprovalForm({ spec, meId, onClose }: { spec: SpecItem; m
         label="Who approves"
         htmlFor="approver"
         error={fieldError(request.error, '/approverId')}
-        hint={space.isPending ? 'Loading the members…' : people.length === 0 ? 'Nobody else is a member of this space.' : 'Members of the space.'}
+        hint="Members of the space first; anyone who can see it may approve."
       >
-        <SimpleSelect id="approver" label="Who approves" value={approver} options={people} onChange={setApprover} placeholder="Pick a person" />
+        <PersonPicker id="approver" space={spec.spaceKey} value={approver} onChange={setApprover} excludeId={meId} />
       </Field>
     </DialogForm>
   )

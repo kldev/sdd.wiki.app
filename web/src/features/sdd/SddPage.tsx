@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NewSpecForm } from './NewSpecForm'
 import { SpecDetail, type SpecTab } from './SpecDetail'
+import { filterFrom, filterHref } from './spec-filter'
+import { SpecFilters } from './SpecFilters'
 import { SpecList } from './SpecList'
 import { specHref } from './spec-labels'
 
@@ -37,7 +39,9 @@ export function SddPage() {
   const space = search.get('space')
   const specKey = search.get('spec')
   const tab = (search.get('tab') as SpecTab | null) ?? 'requirements'
-  const specs = useGetSpecs()
+  const filter = filterFrom(search)
+  const specs = useGetSpecs({ space: filter.space || undefined, phase: filter.phase || undefined, waitingForMe: filter.mine || undefined }, { query: { enabled: !specKey } })
+  const filtered = !!(filter.space || filter.phase || filter.mine)
   const spaces = useGetSpaces({ archived: false })
   const [creating, setCreating] = useState(false)
   const list = specs.data ?? []
@@ -56,6 +60,7 @@ export function SddPage() {
           )
         }
       />
+      {!specKey && <SpecFilters filter={filter} spaces={spaces.data ?? []} onChange={(f) => navigate(filterHref(f), { replace: true })} />}
       {space && specKey ? (
         <OneSpec key={`${space}/${specKey}`} space={space} specKey={specKey} tab={tab} meId={me.id} />
       ) : specs.isPending ? (
@@ -64,7 +69,7 @@ export function SddPage() {
         <p className="text-sm text-destructive">{specs.error.message}</p>
       ) : list.length === 0 ? (
         <p className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No specs yet. Create one with New spec: it starts in Requirements as SPEC-01 in its space.
+          {filtered ? 'No spec matches these filters.' : 'No specs yet. Create one with New spec: it starts in Requirements as SPEC-01 in its space.'}
         </p>
       ) : (
         <SpecList specs={list} meId={me.id} onOpen={(s) => navigate(specHref(s.spaceKey, s.key))} />
@@ -72,7 +77,6 @@ export function SddPage() {
       <FormDialog open={creating} onClose={() => setCreating(false)}>
         <NewSpecForm
           spaces={spaces.data ?? []}
-          specs={list}
           onClose={() => setCreating(false)}
           onCreated={(s, key) => {
             setCreating(false)

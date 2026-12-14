@@ -71,7 +71,7 @@ export function GettingStarted({ canCreateSpace }: { canCreateSpace: boolean }) 
   const steps = [
     { icon: FolderPlusIcon, title: 'Create a space', body: 'A top-level folder with its own members, e.g. HB "Engineering handbook".', href: '/spaces', enabled: canCreateSpace },
     { icon: UsersIcon, title: 'Invite people', body: 'Accounts with a temporary password, then roles per space.', href: '/users', enabled: canCreateSpace },
-    { icon: UploadIcon, title: 'Write or upload pages', body: 'Markdown pages in Documents; a folder specs/SPEC-01-…/ becomes a spec.', href: '/docs', enabled: true },
+    { icon: UploadIcon, title: 'Write or upload pages', body: 'Markdown pages in Documents, uploaded one by one or as a whole folder.', href: '/docs', enabled: true },
   ]
   return (
     <Card>

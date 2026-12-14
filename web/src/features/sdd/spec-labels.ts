@@ -38,8 +38,8 @@ export function progressOf(spec: SpecItem) {
 export const specHref = (spaceKey: string, key: string, tab?: string) =>
   `/specs?space=${encodeURIComponent(spaceKey)}&spec=${encodeURIComponent(key)}${tab && tab !== 'requirements' ? `&tab=${tab}` : ''}`
 
-/** After a change: the spec, the list and the pages (a new spec writes requirements.md). */
+/** After a change: the spec, the list, Home and the people asked to approve. */
 export function useSpecsRefresh() {
   const refresh = useRefresh()
-  return () => refresh('/api/specs', '/api/spaces/')
+  return () => refresh('/api/specs', '/api/spaces/', '/api/home')
 }

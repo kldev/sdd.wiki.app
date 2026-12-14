@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, DownloadIcon, FileTextIcon } from 'lucide-react'
+import { ArrowLeftIcon } from 'lucide-react'
 import type { SpecDetail as Spec } from '@/api/models'
 import { Person } from '@/components/crm/Person'
 import { Button } from '@/components/ui/button'
@@ -9,14 +9,11 @@ import { HistoryTab } from './HistoryTab'
 import { PhaseStepper } from './PhaseStepper'
 import { RequirementsTab } from './RequirementsTab'
 import { SpecActions } from './SpecActions'
+import { SpecMenu } from './SpecMenu'
 import { progressOf } from './spec-labels'
 import { TasksTab } from './TasksTab'
 
 export type SpecTab = 'requirements' | 'design' | 'tasks' | 'history'
-
-/** The spec as Markdown, made by the server: all three files in a zip, or one of them. */
-const exportHref = (space: string, key: string, file?: string) =>
-  `/api/spaces/${encodeURIComponent(space)}/specs/${encodeURIComponent(key)}/export${file ? `/${file}` : ''}`
 
 function Stat({ label, value, sub, bad = false }: { label: string; value: string; sub: string; bad?: boolean }) {
   return (
@@ -55,7 +52,10 @@ export function SpecDetail({ spec, meId, tab, onTab, onBack }: { spec: Spec; meI
                 <Person person={item.owner} />
               </p>
             </div>
-            <SpecActions spec={spec} meId={meId} />
+            <div className="flex flex-wrap items-start gap-2">
+              <SpecActions spec={spec} meId={meId} />
+              <SpecMenu spec={spec} onDeleted={onBack} />
+            </div>
           </div>
           <PhaseStepper phase={item.phase} />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -74,16 +74,6 @@ export function SpecDetail({ spec, meId, tab, onTab, onBack }: { spec: Spec; meI
             />
           </div>
           {item.summary && <p className="max-w-3xl text-sm text-muted-foreground">{item.summary}</p>}
-          <div className="flex flex-wrap gap-2">
-            <a href={exportHref(item.spaceKey, item.key)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs hover:border-primary/40">
-              <DownloadIcon className="size-3.5 text-primary" /> Export as Markdown (.zip)
-            </a>
-            {['requirements.md', 'design.md', 'tasks.md'].map((file) => (
-              <a key={file} href={exportHref(item.spaceKey, item.key, file)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-xs hover:border-primary/40">
-                <FileTextIcon className="size-3.5 text-primary" /> {file}
-              </a>
-            ))}
-          </div>
         </CardContent>
       </Card>
 
@@ -92,7 +82,7 @@ export function SpecDetail({ spec, meId, tab, onTab, onBack }: { spec: Spec; meI
           <TabsTrigger value="requirements">Requirements {spec.requirements.length}</TabsTrigger>
           <TabsTrigger value="design">Design</TabsTrigger>
           <TabsTrigger value="tasks">Tasks {spec.tasks.length}</TabsTrigger>
-          <TabsTrigger value="history">History {spec.approvals.length + spec.phaseChanges.length}</TabsTrigger>
+          <TabsTrigger value="history">History {spec.approvals.length + spec.phaseChanges.length + spec.changes.length}</TabsTrigger>
         </TabsList>
         <TabsContent value="requirements" className="pt-3">
           <RequirementsTab spec={spec} />

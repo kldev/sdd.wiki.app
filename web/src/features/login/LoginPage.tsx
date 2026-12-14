@@ -88,15 +88,15 @@ export function LoginPage({ profile }: { profile: Profile | null }) {
           </div>
           <div className="max-w-xl">
             <p className="font-mono text-[0.6875rem] tracking-[0.18em] text-signal uppercase">Self-hosted · open source</p>
-            <h1 className="mt-3 font-heading text-5xl leading-[1.05] font-semibold tracking-tight text-balance">Specs and docs your team writes as Markdown.</h1>
-            <p className="mt-4 text-lg text-ink-foreground/75 text-pretty">Requirements, design and tasks live next to the handbook - as files in folders you can download, edit in your editor and upload back.</p>
+            <h1 className="mt-3 font-heading text-5xl leading-[1.05] font-semibold tracking-tight text-balance">Specs and docs for your team, in one place.</h1>
+            <p className="mt-4 text-lg text-ink-foreground/75 text-pretty">Requirements with acceptance criteria, the design and the tasks live next to the handbook - approved step by step, exportable as Markdown.</p>
             <pre className="mt-8 overflow-hidden rounded-lg border border-white/10 bg-black/25 p-5 font-mono text-[0.8125rem] leading-relaxed text-ink-foreground/85">
-              <span className="text-ink-foreground/45">ord/specs/SPEC-07-courier-route/</span>
-              {'\n'}├─ <span className="text-signal">requirements.md</span> <span className="text-ink-foreground/45">v3 · approved</span>
-              {'\n'}├─ design.md <span className="text-ink-foreground/45">v2</span>
-              {'\n'}└─ tasks.md <span className="text-ink-foreground/45">9 tasks · 4 done</span>
-              {'\n\n'}<span className="text-ink-foreground/45">## R3 Work without network</span>
-              {'\n'}- WHEN there is no network, the system
+              <span className="text-ink-foreground/45">SPEC-07 · Courier route · v3</span>
+              {'\n'}Requirements <span className="text-signal">approved</span> <span className="text-ink-foreground/45">· 6 requirements</span>
+              {'\n'}Design <span className="text-ink-foreground/45">v2</span>
+              {'\n'}Tasks <span className="text-ink-foreground/45">9 tasks · 4 done</span>
+              {'\n\n'}<span className="text-ink-foreground/45">R3 Work without network</span>
+              {'\n'}R3.1 WHEN there is no network, the system
               {'\n'}  SHALL queue the confirmation on the device.
             </pre>
           </div>

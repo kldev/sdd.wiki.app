@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useCreateSpec } from '@/api/endpoints/specs/specs'
-import type { SpaceItem, SpecItem } from '@/api/models'
+import type { SpaceItem } from '@/api/models'
 import { Field } from '@/components/common/Field'
 import { DialogForm } from '@/components/common/FormDialog'
 import { SimpleSelect } from '@/components/common/SimpleSelect'
@@ -13,7 +13,7 @@ import { useSpecsRefresh } from './spec-labels'
  * A new spec in Requirements; the server gives it the next free number of the space (SPEC-07) and the person who creates
  * it owns it. Requirements, design and tasks are added on its screen.
  */
-export function NewSpecForm({ spaces, onClose, onCreated }: { spaces: SpaceItem[]; specs: SpecItem[]; onClose: () => void; onCreated: (space: string, key: string) => void }) {
+export function NewSpecForm({ spaces, onClose, onCreated }: { spaces: SpaceItem[]; onClose: () => void; onCreated: (space: string, key: string) => void }) {
   const writable = spaces.filter((s) => !s.archivedAt && (s.myRole === 'Editor' || s.myRole === 'Admin'))
   const create = useCreateSpec()
   const refresh = useSpecsRefresh()

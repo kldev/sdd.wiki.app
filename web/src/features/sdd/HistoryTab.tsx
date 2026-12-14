@@ -1,5 +1,5 @@
-import { ArrowRightIcon, BadgeCheckIcon, HourglassIcon, OctagonXIcon, TimerOffIcon } from 'lucide-react'
-import type { ApprovalStatus, SpecDetail } from '@/api/models'
+import { ArrowRightIcon, BadgeCheckIcon, BotIcon, HourglassIcon, OctagonXIcon, PencilLineIcon, TimerOffIcon } from 'lucide-react'
+import type { ApprovalStatus, ChangeSource, SpecDetail } from '@/api/models'
 import { Person } from '@/components/crm/Person'
 import { Card, CardContent } from '@/components/ui/card'
 import { day } from '@/lib/format'
@@ -14,9 +14,11 @@ const approvalLook: Record<ApprovalStatus, { icon: typeof BadgeCheckIcon; text: 
   Outdated: { icon: TimerOffIcon, text: 'outdated (the text changed), asked', className: 'text-muted-foreground' },
 }
 
+const sourceLabel: Record<ChangeSource, string | null> = { Web: null, Mcp: 'via MCP', Seed: 'demo data' }
+
 type Entry = { at: string; key: string; node: React.ReactNode }
 
-/** Approvals and phase changes in one timeline, newest first. */
+/** Approvals, phase changes and changes of the content in one timeline, newest first. */
 export function HistoryTab({ spec }: { spec: SpecDetail }) {
   const entries: Entry[] = [
     ...spec.approvals.map((a) => {
@@ -51,13 +53,27 @@ export function HistoryTab({ spec }: { spec: SpecDetail }) {
         </p>
       ),
     })),
+    ...spec.changes.map((c, i) => ({
+      at: c.changedAt,
+      key: `c${i}`,
+      node: (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          {c.source === 'Mcp' ? <BotIcon className="size-4 text-primary" /> : <PencilLineIcon className="size-4 text-muted-foreground" />}
+          {c.target && <span className="font-mono text-xs font-semibold text-primary">{c.target}</span>}
+          <span>{c.summary}</span>
+          <Person person={c.changedBy} />
+          {sourceLabel[c.source] && <span className="rounded-sm bg-secondary px-1.5 py-0.5 font-mono text-[0.6875rem]">{sourceLabel[c.source]}</span>}
+          <span className="font-mono text-xs text-muted-foreground">{day(c.changedAt)}</span>
+        </p>
+      ),
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at))
 
   return (
     <Card>
       <CardContent>
         {entries.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Nothing yet: no approval was asked for and the phase never changed.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">Nothing yet.</p>
         ) : (
           <ol className="relative space-y-5 border-l pl-6">
             {entries.map((e) => (

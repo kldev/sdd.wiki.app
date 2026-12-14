@@ -4,9 +4,23 @@ import { useChangeSpecPhase } from '@/api/endpoints/specs/specs'
 import type { ApprovalDecision, SpecDetail, SpecPhase } from '@/api/models'
 import { FormDialog } from '@/components/common/FormDialog'
 import { Button } from '@/components/ui/button'
-import { showError } from '@/lib/errors'
+import { useSpecErrors } from './spec-errors'
 import { DecisionForm, RequestApprovalForm } from './ApprovalDialogs'
 import { phaseIndex, phases, useSpecsRefresh } from './spec-labels'
+
+/** Why the spec cannot move to the next phase yet (the server's rules, shown before the click), or null. */
+function blockedReason(spec: SpecDetail, to: SpecPhase): string | null {
+  const item = spec.spec
+  if (item.phase === 'Requirements' && to === 'Design') {
+    if (spec.requirements.length === 0) return 'Write the requirements first.'
+    const bare = spec.requirements.filter((r) => r.criteria.length === 0).map((r) => r.code)
+    if (bare.length) return `${bare.join(', ')} ${bare.length > 1 ? 'have' : 'has'} no acceptance criterion.`
+    const approved = spec.approvals.some((a) => a.phase === 'Requirements' && a.status === 'Approved' && Number(a.specVersion) === Number(item.version))
+    if (!approved || spec.requirements.some((r) => r.state !== 'Approved')) return `The requirements of version ${item.version} need an approval first.`
+  }
+  if (to === 'Done' && (spec.tasks.length === 0 || spec.tasks.some((t) => t.status !== 'Done'))) return 'Every task must be Done first.'
+  return null
+}
 
 type Dialog = { kind: 'request' } | { kind: 'decide'; decision: ApprovalDecision } | null
 
@@ -18,16 +32,18 @@ export function SpecActions({ spec, meId }: { spec: SpecDetail; meId: string }) 
   const [dialog, setDialog] = useState<Dialog>(null)
   const change = useChangeSpecPhase()
   const refresh = useSpecsRefresh()
+  const onError = useSpecErrors()
   const item = spec.spec
   const at = phaseIndex(item.phase)
   const next = phases[at + 1]
   const back = at > 0 ? phases[at - 1] : undefined
   const pending = item.pendingApproval
   const mine = pending?.approver.id === meId
+  const blocked = next ? blockedReason(spec, next.id) : null
   const canAsk = spec.canManage && (item.phase === 'Requirements' || item.phase === 'Design')
 
   const move = (phase: SpecPhase) =>
-    change.mutate({ spaceKey: item.spaceKey, specKey: item.key, data: { revision: item.revision, phase } }, { onSuccess: () => refresh(), onError: showError })
+    change.mutate({ spaceKey: item.spaceKey, specKey: item.key, data: { revision: item.revision, phase } }, { onSuccess: () => refresh(), onError: onError() })
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -52,9 +68,11 @@ export function SpecActions({ spec, meId }: { spec: SpecDetail; meId: string }) 
         </Button>
       )}
       {spec.canManage && next && (
-        <Button variant={mine ? 'outline' : 'default'} disabled={change.isPending} onClick={() => move(next.id)}>
-          {next.label} <ArrowRightIcon />
-        </Button>
+        <span title={blocked ?? undefined} className="inline-flex">
+          <Button variant={mine ? 'outline' : 'default'} disabled={change.isPending || !!blocked} onClick={() => move(next.id)}>
+            {next.label} <ArrowRightIcon />
+          </Button>
+        </span>
       )}
       <FormDialog open={dialog !== null} onClose={() => setDialog(null)}>
         {dialog?.kind === 'request' && <RequestApprovalForm spec={item} meId={meId} onClose={() => setDialog(null)} />}
