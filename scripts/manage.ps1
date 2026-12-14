@@ -20,10 +20,26 @@ function Start-Database {
     Invoke-Native 'The database did not start - is Docker running?' { docker compose up -d --wait db }
 }
 
+# The Migrator with dotnet run, or - without the .NET SDK, or with MIGRATOR_IN_DOCKER=1 - in the migrate container.
+# The container runs it as Development only for this one run, so the seeds are allowed; the app stays Production.
 function Invoke-Migrator([string[]]$Arguments = @()) {
     Start-Database
-    Write-Step "Migrator $($Arguments -join ' ')"
-    Invoke-Native 'The Migrator failed.' { dotnet run --project src/SddWiki.Migrator -- @Arguments }
+    if ($env:MIGRATOR_IN_DOCKER -ne '1' -and (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+        Write-Step "Migrator $($Arguments -join ' ')"
+        Invoke-Native 'The Migrator failed.' { dotnet run --project src/SddWiki.Migrator -- @Arguments }
+    }
+    else {
+        Write-Step "Migrator $($Arguments -join ' ') (in the migrate container, no local .NET needed)"
+        Invoke-Native 'The Migrator failed.' { docker compose run --build --rm -e DOTNET_ENVIRONMENT=Development migrate @Arguments }
+    }
+}
+
+# Asks whether to add the demo content; only when someone answers (a console), never when the input is redirected.
+function Request-Demo {
+    if ([Console]::IsInputRedirected) { return }
+    $answer = Read-Host 'Add the demo content (accounts, spaces IT and PRJ, pages, specs)? [y/N]'
+    if ($answer -match '^[yY]') { Invoke-Migrator @('--seed-demo') }
+    else { Write-Host 'Later: .\manage.ps1 seed-demo' }
 }
 
 function Start-DockerAll {
@@ -33,6 +49,7 @@ function Start-DockerAll {
     Invoke-Native 'Migrations failed.' { docker compose run --rm migrate }
     Invoke-Native 'The app did not start.' { docker compose up -d --wait app }
     Write-Host "SDD Wiki is running on $AppUrl (owner / wiki123 unless set in .env)"
+    Request-Demo
 }
 
 function Start-Api {
@@ -69,9 +86,8 @@ function Reset-Everything {
     if ($answer -ne 'yes') { Write-Host 'Nothing deleted.'; return }
     Write-Step 'Deleting containers and volumes'
     Invoke-Native 'docker compose down failed.' { docker compose down -v }
-    $again = Read-Host 'Create the database again with the demo content? [y/N]'
-    if ($again -match '^[yY]') { Invoke-Migrator @('--seed-demo') }
-    else { Write-Host 'Run .\manage.ps1 migrate when you need the database.' }
+    Invoke-Migrator
+    Request-Demo
 }
 
 function Invoke-Tests {

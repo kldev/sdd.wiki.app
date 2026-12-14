@@ -30,6 +30,12 @@ The quickest way is the menu script: it asks what to do (everything in Docker, A
 stop, start over, tests). An action can also be given directly, e.g. `./manage.sh seed-demo`; `help` lists them.
 The files in the repository root only call `scripts/manage.sh` and `scripts/manage.ps1`.
 
+- **Docker only, no .NET SDK:** "Start everything in Docker" builds and starts the app, then asks whether to add the
+  demo content. Migrations and seeds run with `dotnet run` when the SDK is there, otherwise in the `migrate`
+  container, as Development for that one run (the app stays Production). `MIGRATOR_IN_DOCKER=1` uses the container
+  even with the SDK installed.
+- "Start over" deletes the data, creates the database again and asks about the demo content too.
+
 ```bash
 ./manage.sh                      # Linux, macOS, Git Bash
 .\manage.ps1                     # Windows PowerShell
@@ -126,6 +132,7 @@ A wiki to click through instead of an empty instance: two spaces, both visible t
 
 ```bash
 dotnet run --project src/SddWiki.Migrator -- --seed-demo
+./manage.sh seed-demo            # the same; without the .NET SDK it runs in the migrate container
 ```
 
 - It adds the development accounts first (as `--seed` does), then the spaces, pages and specs. It needs the instance

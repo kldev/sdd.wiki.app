@@ -15,10 +15,25 @@ db_up() {
     docker compose up -d --wait db || fail "The database did not start - is Docker running?"
 }
 
+# The Migrator with dotnet run, or - without the .NET SDK, or with MIGRATOR_IN_DOCKER=1 - in the migrate container.
+# The container runs it as Development only for this one run, so the seeds are allowed; the app stays Production.
 migrator() { # extra arguments go to the Migrator, e.g. --seed-demo
     db_up || return 1
-    step "Migrator $*"
-    dotnet run --project src/SddWiki.Migrator -- "$@" || fail "The Migrator failed."
+    if [ "${MIGRATOR_IN_DOCKER:-0}" != 1 ] && command -v dotnet >/dev/null 2>&1; then
+        step "Migrator $*"
+        dotnet run --project src/SddWiki.Migrator -- "$@" || fail "The Migrator failed."
+    else
+        step "Migrator $* (in the migrate container, no local .NET needed)"
+        docker compose run --build --rm -e DOTNET_ENVIRONMENT=Development migrate "$@" || fail "The Migrator failed."
+    fi
+}
+
+# Asks whether to add the demo content; only when someone answers (a terminal), never in a script.
+offer_demo() {
+    [ -t 0 ] || return 0
+    printf 'Add the demo content (accounts, spaces IT and PRJ, pages, specs)? [y/N] '
+    read -r answer
+    case "$answer" in [yY]*) migrator --seed-demo ;; *) echo "Later: ./manage.sh seed-demo" ;; esac
 }
 
 docker_all() {
@@ -28,6 +43,7 @@ docker_all() {
     docker compose run --rm migrate || return 1
     docker compose up -d --wait app || return 1
     echo "SDD Wiki is running on $APP_URL (owner / wiki123 unless set in .env)"
+    offer_demo
 }
 
 api() {
@@ -64,9 +80,8 @@ reset() {
     [ "$answer" = "yes" ] || { echo "Nothing deleted."; return 0; }
     step "Deleting containers and volumes"
     docker compose down -v || return 1
-    printf 'Create the database again with the demo content? [y/N] '
-    read -r again
-    case "$again" in [yY]*) migrator --seed-demo ;; *) echo "Run ./manage.sh migrate when you need the database." ;; esac
+    migrator || return 1
+    offer_demo
 }
 
 tests() {
