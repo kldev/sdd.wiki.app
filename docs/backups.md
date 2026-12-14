@@ -43,9 +43,10 @@ flowchart LR
 ## Settings and the secret
 
 `PUT /api/backups/settings` stores endpoint, bucket, region, prefix, access key id, path-style and the schedule. The
-secret access key is encrypted with the app's Data Protection keys (`BackupSecretProtector`) and never sent back: the
-screen sees only when it was saved, and an empty secret keeps the saved one. If the app's keys are replaced, the saved
-secret can no longer be read - backups then fail with "save it again".
+secret access key is encrypted with the app's Data Protection keys (`BackupSecretProtector`; the keys are in
+`wiki.data_protection_keys`, so a dump of the database takes them along) and never sent back: the screen sees only
+when it was saved, and an empty secret keeps the saved one. If the keys are lost (the table emptied, a database
+restored without it), the saved secret can no longer be read - backups then fail with "save it again".
 
 **Test saved target** (`POST /api/backups/settings/test`) finds the bucket (creating it when missing), writes a test
 object, reads it back and deletes it, and says which step failed.

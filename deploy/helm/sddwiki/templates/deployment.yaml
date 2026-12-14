@@ -68,8 +68,6 @@ spec:
             - { name: http, containerPort: 8080, protocol: TCP }
           env:
             {{- include "sddwiki.databaseEnv" . | nindent 12 }}
-            - name: DataProtection__KeysPath
-              value: /var/lib/sddwiki/keys
             {{- if .Values.forwardedHeaders }}
             - name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
               value: "true"
@@ -100,18 +98,10 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
-            - { name: keys, mountPath: /var/lib/sddwiki/keys }
       volumes:
-        # read-only root file system: .NET writes only here and to the keys
+        # read-only root file system: .NET writes only here (the encryption keys are in the database)
         - name: tmp
           emptyDir: {}
-        - name: keys
-          {{- if .Values.persistence.keys.enabled }}
-          persistentVolumeClaim:
-            claimName: {{ include "sddwiki.fullname" . }}-keys
-          {{- else }}
-          emptyDir: {}
-          {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

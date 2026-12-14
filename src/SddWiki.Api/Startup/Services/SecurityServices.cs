@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Options;
 using SddWiki.Api.Common.Http;
 using SddWiki.Api.Features.Settings;
@@ -30,11 +31,10 @@ public static class SecurityServices
             builder.Services.AddScoped<CurrentUser>();
             builder.Services.AddScoped<Features.Audit.AuditLog>();
 
-            // the cookie is encrypted with these keys: they must outlive a restart, or every session ends with it
-            var keysPath = builder.Configuration["DataProtection:KeysPath"];
-            var dataProtection = builder.Services.AddDataProtection().SetApplicationName("SddWiki");
-            if (!string.IsNullOrWhiteSpace(keysPath))
-                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+            // the cookie and the stored secrets are encrypted with these keys: kept in the database, so they outlive a
+            // restart or a new pod (no volume) and every instance shares them
+            builder.Services.AddDataProtection().SetApplicationName("SddWiki");
+            builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>, DatabaseKeyRepositorySetup>();
 
             builder.Services.AddSingleton<OidcSecretProtector>();
             builder.Services.AddSingleton<OidcOptionsSetup>();

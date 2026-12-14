@@ -30,8 +30,6 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 # 3. Runtime: aspnet image, non-root user APP_UID (1654), port 8080 from ASPNETCORE_HTTP_PORTS
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
 COPY --from=build /app /app
-# folder for the cookie keys, owned by the app user: a named volume mounted here takes this owner
-RUN mkdir -p /var/lib/sddwiki/keys && chown $APP_UID /var/lib/sddwiki/keys
 WORKDIR /app/api
 USER $APP_UID
 EXPOSE 8080

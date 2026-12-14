@@ -6,6 +6,7 @@ using SddWiki.Domain.Content;
 using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
+using SddWiki.Persistence.Security;
 
 namespace SddWiki.Persistence;
 
@@ -35,6 +36,7 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
     public DbSet<PageLink> PageLinks => Set<PageLink>();
     public DbSet<Folder> Folders => Set<Folder>();
     public DbSet<Spec> Specs => Set<Spec>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

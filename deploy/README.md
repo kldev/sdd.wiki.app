@@ -66,10 +66,10 @@ the tables) and `owner-password` (the first account's starting password, used on
   then the owner account on an empty database); the app starts only when it succeeds. Its log:
   `kubectl -n sddwiki logs deploy/sddwiki -c migrate`.
 - **Probes:** `/health/live` (startup, liveness) and `/health/ready` (database reachable and migrated).
-- **Cookie keys** on a small volume (`persistence.keys`, kept after `helm uninstall`), so an upgrade does not sign
-  everybody out. That volume is ReadWriteOnce, hence one replica and `strategy: Recreate` (a short break during an
-  upgrade). More replicas need a ReadWriteMany volume and `RollingUpdate`.
-- **Security:** non-root user 1654, read-only root file system (writable `/tmp` and the keys only), no capabilities,
+- **No volume.** The keys that encrypt the sign-in cookie and the stored secrets are in the database
+  (`wiki.data_protection_keys`), so an upgrade or a new pod does not sign anybody out, more replicas share them, and
+  the rollout starts the new pod before stopping the old one (`RollingUpdate`, no break).
+- **Security:** non-root user 1654, read-only root file system (writable `/tmp` only), no capabilities,
   no service account token.
 - **Behind the ingress** the app reads `X-Forwarded-*` (`forwardedHeaders: true`): the audit log shows the client's
   address and the sign-in cookie is marked secure on https.

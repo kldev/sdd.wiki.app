@@ -54,8 +54,6 @@ services:
     image: sddwiki:local
     environment:
       ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=${POSTGRES_USER:-infra};Password=${POSTGRES_PASSWORD:-infra}
-      # keys that encrypt the sign-in cookie: kept on a volume, so a restart does not sign everybody out
-      DataProtection__KeysPath: /var/lib/sddwiki/keys
       # shortest password a person may choose (4-72); 6 suits a wiki inside the office network
       Passwords__MinLength: ${PASSWORD_MIN_LENGTH:-6}
       # prefill of the Backups screen: the s3 service below (development only; production sets its own target on the screen)
@@ -64,8 +62,6 @@ services:
       Backups__Defaults__AccessKeyId: ${S3_ACCESS_KEY:-sddwiki}
       Backups__Defaults__SecretAccessKey: ${S3_SECRET_KEY:-sddwiki-dev-secret}
       Backups__Defaults__PathStyle: "true"
-    volumes:
-      - app-keys:/var/lib/sddwiki/keys
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
@@ -107,5 +103,4 @@ services:
 
 volumes:
   db-data:
-  app-keys:
   s3-data:

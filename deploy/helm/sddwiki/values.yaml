@@ -11,12 +11,13 @@ image:
 # secrets with the registry login, if the registry is private: [{ name: my-registry }]
 imagePullSecrets: []
 
-# one pod: the keys of the sign-in cookie live on one volume (ReadWriteOnce) and the nightly backup runs in the app.
-# More pods need a ReadWriteMany volume for the keys (persistence.keys.accessModes) and strategy RollingUpdate.
+# one pod is enough for a wiki; the encryption keys are in the database, so more pods share them (the nightly backup
+# runs once: the database lets only one backup run at a time)
 replicaCount: 1
-# Recreate: the old pod lets go of the volume before the new one mounts it (a short break during an upgrade)
+# the new pod is ready before the old one stops: no break during an upgrade
 strategy:
-  type: Recreate
+  type: RollingUpdate
+  rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
 
 # Connection string and the owner's starting password. Either an existing Secret with the keys
 # "connection-string" and "owner-password" (made in the cluster - see deploy/README.md), or one the chart creates from
@@ -45,15 +46,6 @@ migrations:
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 256Mi }
-
-# keys that encrypt the sign-in cookie: on a volume, so a restart or an upgrade does not sign everybody out
-persistence:
-  keys:
-    enabled: true
-    size: 128Mi
-    # empty: the cluster's default storage class
-    storageClass: ""
-    accessModes: [ReadWriteOnce]
 
 # Optional prefill of the Backups screen (S3 target); the real target is saved on the screen, its secret encrypted.
 # Keys as in appsettings: Endpoint, Bucket, Prefix, Region, AccessKeyId, SecretAccessKey, PathStyle.

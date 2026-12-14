@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214113501_PageComments";
+    public override string LastMigrationId => "20261214121122_DataProtectionKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1605,6 +1605,31 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_spec_tasks_spec_id_number");
 
                 b.ToTable("spec_tasks", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Persistence.Security.DataProtectionKey", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<string>("FriendlyName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("friendly_name");
+
+                b.Property<string>("Xml")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("xml");
+
+                b.HasKey("Id")
+                    .HasName("pk_data_protection_keys");
+
+                b.ToTable("data_protection_keys", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Persistence.Specs.SpecCounter", b =>
