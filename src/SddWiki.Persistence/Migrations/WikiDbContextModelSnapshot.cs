@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214103339_Audit";
+    public override string LastMigrationId => "20261214113501_PageComments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -486,6 +486,225 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("audit_entries", "wiki");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Backups.Backup", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("error");
+
+                b.Property<int?>("Files")
+                    .HasColumnType("integer")
+                    .HasColumnName("files");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<bool>("Monthly")
+                    .HasColumnType("boolean")
+                    .HasColumnName("monthly");
+
+                b.Property<string>("ObjectKey")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("object_key");
+
+                b.Property<int?>("Pages")
+                    .HasColumnType("integer")
+                    .HasColumnName("pages");
+
+                b.Property<long?>("Size")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size");
+
+                b.Property<int?>("Spaces")
+                    .HasColumnType("integer")
+                    .HasColumnName("spaces");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<Guid?>("StartedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("started_by_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.Property<string>("Trigger")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("trigger");
+
+                b.HasKey("Id")
+                    .HasName("pk_backups");
+
+                b.HasIndex("StartedAt")
+                    .HasDatabaseName("ix_backups_started_at");
+
+                b.HasIndex("StartedById")
+                    .HasDatabaseName("ix_backups_started_by_id");
+
+                b.HasIndex("Status")
+                    .IsUnique()
+                    .HasDatabaseName("ix_backups_single_running")
+                    .HasFilter("status = 'Running'");
+
+                b.ToTable("backups", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Backups.BackupSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("AccessKeyId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("access_key_id");
+
+                b.Property<string>("Bucket")
+                    .IsRequired()
+                    .HasMaxLength(63)
+                    .HasColumnType("character varying(63)")
+                    .HasColumnName("bucket");
+
+                b.Property<TimeOnly>("DailyAt")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("daily_at");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("endpoint");
+
+                b.Property<int>("KeepDaily")
+                    .HasColumnType("integer")
+                    .HasColumnName("keep_daily");
+
+                b.Property<int>("KeepMonthly")
+                    .HasColumnType("integer")
+                    .HasColumnName("keep_monthly");
+
+                b.Property<bool>("PathStyle")
+                    .HasColumnType("boolean")
+                    .HasColumnName("path_style");
+
+                b.Property<string>("Prefix")
+                    .IsRequired()
+                    .HasMaxLength(201)
+                    .HasColumnType("character varying(201)")
+                    .HasColumnName("prefix");
+
+                b.Property<string>("ProtectedSecret")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("protected_secret");
+
+                b.Property<string>("Region")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("region");
+
+                b.Property<bool>("ScheduleEnabled")
+                    .HasColumnType("boolean")
+                    .HasColumnName("schedule_enabled");
+
+                b.Property<DateTimeOffset?>("SecretSavedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("secret_saved_at");
+
+                b.Property<string>("TimeZone")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("time_zone");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_backup_settings");
+
+                b.ToTable("backup_settings", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Backups.RestoreRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BackupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("backup_id");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("error");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<Guid?>("SafetyBackupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("safety_backup_id");
+
+                b.Property<string>("SpaceKey")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("space_key");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<Guid>("StartedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("started_by_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.Property<string>("Summary")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("summary");
+
+                b.HasKey("Id")
+                    .HasName("pk_restore_runs");
+
+                b.HasIndex("StartedAt")
+                    .HasDatabaseName("ix_restore_runs_started_at");
+
+                b.HasIndex("StartedById")
+                    .HasDatabaseName("ix_restore_runs_started_by_id");
+
+                b.ToTable("restore_runs", "wiki");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>
             {
                 b.Property<Guid>("Id")
@@ -613,6 +832,68 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("deleted_at IS NULL");
 
                 b.ToTable("pages", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageComment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(5000)
+                    .HasColumnType("character varying(5000)")
+                    .HasColumnName("body");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset?>("EditedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("edited_at");
+
+                b.Property<Guid>("PageId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("page_id");
+
+                b.Property<DateTimeOffset?>("ResolvedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("resolved_at");
+
+                b.Property<Guid?>("ResolvedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("resolved_by_id");
+
+                b.Property<Guid?>("ThreadId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("thread_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_page_comments");
+
+                b.HasIndex("AuthorId")
+                    .HasDatabaseName("ix_page_comments_author_id");
+
+                b.HasIndex("ResolvedById")
+                    .HasDatabaseName("ix_page_comments_resolved_by_id");
+
+                b.HasIndex("ThreadId")
+                    .HasDatabaseName("ix_page_comments_thread_id");
+
+                b.HasIndex("PageId", "CreatedAt")
+                    .HasDatabaseName("ix_page_comments_page_id_created_at");
+
+                b.ToTable("page_comments", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Content.PageLink", b =>
@@ -1397,6 +1678,25 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_audit_entries_user_id");
             });
 
+        modelBuilder.Entity("SddWiki.Domain.Backups.Backup", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("StartedById")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_backups_started_by_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Backups.RestoreRun", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("StartedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_restore_runs_started_by_id");
+            });
+
         modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>
             {
                 b.HasOne("SddWiki.Domain.Spaces.Space", null)
@@ -1422,6 +1722,35 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_pages_updated_by_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Content.PageComment", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_page_comments_author_id");
+
+                b.HasOne("SddWiki.Domain.Content.Page", null)
+                    .WithMany()
+                    .HasForeignKey("PageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_page_comments_page_id");
+
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("ResolvedById")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_page_comments_resolved_by_id");
+
+                b.HasOne("SddWiki.Domain.Content.PageComment", null)
+                    .WithMany()
+                    .HasForeignKey("ThreadId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_page_comments_thread_id");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Content.PageLink", b =>

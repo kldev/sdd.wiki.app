@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
     builder.AddWikiPersistence(); // PostgreSQL through EF Core (migrations are applied by SddWiki.Migrator)
     builder.AddWikiApplication(); // Mediator handlers, one transaction per command, the clock
     builder.AddWikiSecurity(); // session cookie checked against wiki.sessions, bcrypt, policies
+    builder.AddWikiBackups(); // S3 backups: nightly and on demand, restore of a space, in one background worker
     builder.AddWikiApi(); // problem+json, /openapi/v1.json, health checks
     builder.AddWikiMcp(); // /mcp for agents with a personal access token
 }

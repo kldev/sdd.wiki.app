@@ -17,6 +17,11 @@ internal sealed class PagesEndpoints : IEndpointGroup
         RestorePageVersion.Map(group);
         MovePage.Map(group);
         DeletePage.Map(group);
+        GetPageComments.Map(group);
+        AddPageComment.Map(group);
+        EditPageComment.Map(group);
+        DeletePageComment.Map(group);
+        ResolvePageComment.Map(group);
         Folders.Map(group);
         Uploads.Map(group);
         Downloads.Map(group);

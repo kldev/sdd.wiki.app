@@ -24,16 +24,20 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddPageCommentRequest,
+  CommentThread,
   ComparePageVersionsParams,
   CreatePageRequest,
   DeleteFolderParams,
   DiffResponse,
   DownloadFolderParams,
+  EditPageCommentRequest,
   FoldersRequest,
   GetPageByPathParams,
   MovePageRequest,
   PageDetail,
   ProblemBody,
+  ResolvePageCommentRequest,
   SavePageRequest,
   SavePageResponse,
   TreeNode,
@@ -1090,6 +1094,394 @@ export const useMovePage = <TError = ErrorType<ProblemBody>,
         TContext
       > => {
       return useMutation(getMovePageMutationOptions(options), queryClient);
+    }
+    export const getGetPageCommentsUrl = (pageId: string,) => {
+
+
+
+
+  return `/api/pages/${pageId}/comments`
+}
+
+/**
+ * @summary Comment threads of a page
+ */
+export const getPageComments = async (pageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CommentThread[]> => {
+
+  return apiFetch<CommentThread[]>(getGetPageCommentsUrl(pageId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPageCommentsQueryKey = (pageId: string,) => {
+    const queryKey = [
+    `/api/pages/${pageId}/comments`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPageComments>>, ErrorType<ProblemBody>>;
+    }
+
+
+export const getGetPageCommentsQueryOptions = <TData = Awaited<ReturnType<typeof getPageComments>>, TError = ErrorType<ProblemBody>>(pageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPageCommentsQueryKey(pageId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPageComments>>> = ({ signal }) => getPageComments(pageId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: pageId !== null && pageId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> }
+}
+
+export type GetPageCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof getPageComments>>>
+export type GetPageCommentsQueryError = ErrorType<ProblemBody>
+
+
+/** @summary Comment threads of a page */
+export function useGetPageComments<TData = Awaited<ReturnType<typeof getPageComments>>, TError = ErrorType<ProblemBody>>(
+ pageId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPageComments>>,
+          TError,
+          Awaited<ReturnType<typeof getPageComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> }
+/** @summary Comment threads of a page */
+export function useGetPageComments<TData = Awaited<ReturnType<typeof getPageComments>>, TError = ErrorType<ProblemBody>>(
+ pageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPageComments>>,
+          TError,
+          Awaited<ReturnType<typeof getPageComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> }
+/** @summary Comment threads of a page */
+export function useGetPageComments<TData = Awaited<ReturnType<typeof getPageComments>>, TError = ErrorType<ProblemBody>>(
+ pageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> }
+/** @summary Comment threads of a page */
+export function useGetPageComments<TData = Awaited<ReturnType<typeof getPageComments>>, TError = ErrorType<ProblemBody>>(
+ pageId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPageComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> } {
+
+  const queryOptions = getGetPageCommentsQueryOptions(pageId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPageComments>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAddPageCommentUrl = (pageId: string,) => {
+
+
+
+
+  return `/api/pages/${pageId}/comments`
+}
+
+/**
+ * @summary Comment on a page or reply
+ */
+export const addPageComment = async (pageId: string,
+    addPageCommentRequest: AddPageCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
+
+  return apiFetch<string>(getAddPageCommentUrl(pageId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addPageCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getAddPageCommentMutationKey = () => ['addPageComment'] as const;
+
+export const getAddPageCommentMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPageComment>>, TError,AddPageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addPageComment>>, TError,AddPageCommentMutationVariables, TContext> => {
+
+const mutationKey = getAddPageCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addPageComment>>, AddPageCommentMutationVariables> = (props) => {
+          const {pageId,data} = props ?? {};
+
+          return  addPageComment(pageId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddPageCommentMutationResult = NonNullable<Awaited<ReturnType<typeof addPageComment>>>
+    export type AddPageCommentMutationBody = BodyType<AddPageCommentRequest>
+    export type AddPageCommentMutationError = ErrorType<ProblemBody>
+    export type AddPageCommentMutationVariables = {pageId: string;data: BodyType<AddPageCommentRequest>}
+
+    /** @summary Comment on a page or reply */
+export const useAddPageComment = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPageComment>>, TError,AddPageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addPageComment>>,
+        TError,
+        AddPageCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddPageCommentMutationOptions(options), queryClient);
+    }
+    export const getEditPageCommentUrl = (commentId: string,) => {
+
+
+
+
+  return `/api/comments/${commentId}`
+}
+
+/**
+ * @summary Change your comment
+ */
+export const editPageComment = async (commentId: string,
+    editPageCommentRequest: EditPageCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getEditPageCommentUrl(commentId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(editPageCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getEditPageCommentMutationKey = () => ['editPageComment'] as const;
+
+export const getEditPageCommentMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editPageComment>>, TError,EditPageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editPageComment>>, TError,EditPageCommentMutationVariables, TContext> => {
+
+const mutationKey = getEditPageCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editPageComment>>, EditPageCommentMutationVariables> = (props) => {
+          const {commentId,data} = props ?? {};
+
+          return  editPageComment(commentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditPageCommentMutationResult = NonNullable<Awaited<ReturnType<typeof editPageComment>>>
+    export type EditPageCommentMutationBody = BodyType<EditPageCommentRequest>
+    export type EditPageCommentMutationError = ErrorType<ProblemBody>
+    export type EditPageCommentMutationVariables = {commentId: string;data: BodyType<EditPageCommentRequest>}
+
+    /** @summary Change your comment */
+export const useEditPageComment = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editPageComment>>, TError,EditPageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editPageComment>>,
+        TError,
+        EditPageCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditPageCommentMutationOptions(options), queryClient);
+    }
+    export const getDeletePageCommentUrl = (commentId: string,) => {
+
+
+
+
+  return `/api/comments/${commentId}`
+}
+
+/**
+ * @summary Delete a comment
+ */
+export const deletePageComment = async (commentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeletePageCommentUrl(commentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePageCommentMutationKey = () => ['deletePageComment'] as const;
+
+export const getDeletePageCommentMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePageComment>>, TError,DeletePageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePageComment>>, TError,DeletePageCommentMutationVariables, TContext> => {
+
+const mutationKey = getDeletePageCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePageComment>>, DeletePageCommentMutationVariables> = (props) => {
+          const {commentId} = props ?? {};
+
+          return  deletePageComment(commentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePageCommentMutationResult = NonNullable<Awaited<ReturnType<typeof deletePageComment>>>
+
+    export type DeletePageCommentMutationError = ErrorType<ProblemBody>
+    export type DeletePageCommentMutationVariables = {commentId: string}
+
+    /** @summary Delete a comment */
+export const useDeletePageComment = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePageComment>>, TError,DeletePageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePageComment>>,
+        TError,
+        DeletePageCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePageCommentMutationOptions(options), queryClient);
+    }
+    export const getResolvePageCommentUrl = (commentId: string,) => {
+
+
+
+
+  return `/api/comments/${commentId}/resolve`
+}
+
+/**
+ * @summary Resolve or reopen a thread
+ */
+export const resolvePageComment = async (commentId: string,
+    resolvePageCommentRequest: ResolvePageCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getResolvePageCommentUrl(commentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resolvePageCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getResolvePageCommentMutationKey = () => ['resolvePageComment'] as const;
+
+export const getResolvePageCommentMutationOptions = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePageComment>>, TError,ResolvePageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolvePageComment>>, TError,ResolvePageCommentMutationVariables, TContext> => {
+
+const mutationKey = getResolvePageCommentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolvePageComment>>, ResolvePageCommentMutationVariables> = (props) => {
+          const {commentId,data} = props ?? {};
+
+          return  resolvePageComment(commentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolvePageCommentMutationResult = NonNullable<Awaited<ReturnType<typeof resolvePageComment>>>
+    export type ResolvePageCommentMutationBody = BodyType<ResolvePageCommentRequest>
+    export type ResolvePageCommentMutationError = ErrorType<ProblemBody>
+    export type ResolvePageCommentMutationVariables = {commentId: string;data: BodyType<ResolvePageCommentRequest>}
+
+    /** @summary Resolve or reopen a thread */
+export const useResolvePageComment = <TError = ErrorType<ProblemBody>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolvePageComment>>, TError,ResolvePageCommentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolvePageComment>>,
+        TError,
+        ResolvePageCommentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolvePageCommentMutationOptions(options), queryClient);
     }
     export const getCreateFolderUrl = (spaceKey: string,) => {
 

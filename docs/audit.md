@@ -26,7 +26,7 @@ Who did what, to what, from where, and whether it went through. Admins and the o
 | `Edit`, `Upload`, `Download` | page created, saved (`v3 → v4: note`), moved, deleted, restored; folders; uploads with counts; page, folder, spec and audit-log downloads |
 | `Spec` | spec created or deleted, phase moved, owner changed, approval asked for and decided |
 | `Settings` | sign-in provider settings |
-| `Backup`, `Restore` | reserved for the backups feature |
+| `Backup`, `Restore` | every backup (scheduled ones "via System") and every restore of a space, failed ones as Refused with the reason; see [backups](backups.md) |
 
 The screen groups kinds into **Security**, **Content** and **Backups** (`AuditGroup`).
 

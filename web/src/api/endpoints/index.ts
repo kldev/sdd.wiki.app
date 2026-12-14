@@ -1,5 +1,6 @@
 export * from './account/account';
 export * from './audit/audit';
+export * from './backups/backups';
 export * from './home/home';
 export * from './pages/pages';
 export * from './search/search';

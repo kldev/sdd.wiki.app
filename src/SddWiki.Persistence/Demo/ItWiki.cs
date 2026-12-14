@@ -19,6 +19,7 @@ public static class ItWiki
     private static readonly DemoPage[] Pages =
     [
         new("index.md", "pnair", "Space overview"),
+        new("wiki-features.md", "pnair", "A test page of everything the wiki draws"),
         new("dotnet/csharp-conventions.md", "tsilva", "Team C# conventions"),
         new("dotnet/dotnet-10-and-11.md", "tsilva", ".NET 10 and 11: which one and how to move"),
         new("kubernetes/basics.md", "lfischer", "Kubernetes basics for developers"),

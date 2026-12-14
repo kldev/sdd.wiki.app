@@ -18,7 +18,8 @@ public sealed class AuditLog(WikiDbContext db, IHttpContextAccessor http, TimePr
         string target,
         string? details = null,
         AuditResult result = AuditResult.Success,
-        string? login = null
+        string? login = null,
+        AuditVia? via = null
     ) =>
         db.AuditEntries.Add(
             AuditEntry.Create(
@@ -26,7 +27,7 @@ public sealed class AuditLog(WikiDbContext db, IHttpContextAccessor http, TimePr
                 target,
                 actorId,
                 clock.GetUtcNow(),
-                ChangeOrigin.Current == ChangeSource.Mcp ? AuditVia.Mcp : AuditVia.Web,
+                via ?? (ChangeOrigin.Current == ChangeSource.Mcp ? AuditVia.Mcp : AuditVia.Web),
                 result,
                 details,
                 http.HttpContext?.Connection.RemoteIpAddress?.ToString(),

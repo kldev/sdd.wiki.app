@@ -21,7 +21,7 @@ export const sections: Section[] = [
   { id: 'specs', label: 'Specs (SDD)', icon: FileCode2Icon, group: 'Workspace', description: 'Spec-driven development: requirements with acceptance criteria, design and tasks, approved step by step.' },
   { id: 'spaces', label: 'Spaces and access', icon: LayersIcon, group: 'Administration', description: 'Who can read and who can edit each space.', minRole: 'Admin' },
   { id: 'users', label: 'Users', icon: UsersRoundIcon, group: 'Administration', description: 'Accounts with login and password. No self sign-up: an admin creates accounts and resets passwords.', minRole: 'Admin' },
-  { id: 'backups', label: 'Backups', icon: ArchiveRestoreIcon, group: 'Administration', description: 'Daily backups to an S3 bucket, retention and restore of the whole wiki or one space.', minRole: 'Admin' },
+  { id: 'backups', label: 'Backups', icon: ArchiveRestoreIcon, group: 'Administration', description: 'Nightly and on-demand backups to an S3 bucket, retention, download and restore of a space.', minRole: 'Admin' },
   { id: 'audit', label: 'Audit log', icon: ScrollTextIcon, group: 'Administration', description: 'Sign-ins, failed attempts, edits, uploads, downloads, permission changes and backups.', minRole: 'Admin' },
   { id: 'account', label: 'My account', icon: UsersRoundIcon, group: 'Account', description: 'Your password and the devices you are signed in on.', hidden: true },
 ]

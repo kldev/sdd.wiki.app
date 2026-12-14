@@ -14,6 +14,9 @@ public enum NotificationKind
 
     /// <summary>You were added to a space, your role there changed or you were removed.</summary>
     SpaceAccess,
+
+    /// <summary>A comment on a page you wrote, in a thread you are in, or one that mentions you.</summary>
+    PageComment,
 }
 
 /// <summary>

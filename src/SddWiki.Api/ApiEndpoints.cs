@@ -119,6 +119,7 @@ public static class ApiEndpoints
     {
         public const string ById = Prefix + "/pages/{pageId:guid}";
         public const string Versions = ById + "/versions";
+        public const string Comments = ById + "/comments";
         public const string Version = Versions + "/{number:int}";
         public const string Restore = Version + "/restore";
         public const string Diff = ById + "/diff";
@@ -138,6 +139,8 @@ public static class ApiEndpoints
         public static string MoveOf(Guid pageId) => $"{Of(pageId)}/move";
 
         public static string DownloadOf(Guid pageId) => $"{Of(pageId)}/download";
+
+        public static string CommentsOf(Guid pageId) => $"{Of(pageId)}/comments";
     }
 
     /// <summary>Specs (SDD): records in a space (not pages) with requirements, design and tasks; the key in paths is SPEC-07.</summary>
@@ -224,6 +227,30 @@ public static class ApiEndpoints
     }
 
     /// <summary>Instance settings for an admin or the owner.</summary>
+    public static class Comments
+    {
+        public const string ById = Prefix + "/comments/{commentId:guid}";
+        public const string Resolve = ById + "/resolve";
+
+        public static string Of(Guid commentId) => $"{Prefix}/comments/{commentId}";
+
+        public static string ResolveOf(Guid commentId) => $"{Of(commentId)}/resolve";
+    }
+
+    public static class Backups
+    {
+        public const string List = Prefix + "/backups";
+        public const string ById = List + "/{backupId:guid}";
+        public const string Download = ById + "/download";
+        public const string Restore = ById + "/restore";
+        public const string Settings = List + "/settings";
+        public const string Test = Settings + "/test";
+
+        public static string DownloadOf(Guid backupId) => $"{List}/{backupId}/download";
+
+        public static string RestoreOf(Guid backupId) => $"{List}/{backupId}/restore";
+    }
+
     public static class Audit
     {
         public const string List = Prefix + "/audit";

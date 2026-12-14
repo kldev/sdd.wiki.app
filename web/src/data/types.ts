@@ -30,22 +30,6 @@ export interface Space {
   archived?: boolean
 }
 
-export type BackupStatus = 'Succeeded' | 'Failed' | 'Running'
-
-export interface Backup {
-  id: string
-  startedAt: string
-  trigger: 'Scheduled' | 'Manual' | 'Before restore'
-  status: BackupStatus
-  /** Seconds. */
-  duration: number
-  size: number
-  files: number
-  spaces: number
-  error?: string
-  monthly?: boolean
-}
-
 export interface Session {
   id: number
   userId: number

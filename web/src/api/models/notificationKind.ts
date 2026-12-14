@@ -13,4 +13,5 @@ export const NotificationKind = {
   ApprovalDecided: 'ApprovalDecided',
   RequirementChanged: 'RequirementChanged',
   SpaceAccess: 'SpaceAccess',
+  PageComment: 'PageComment',
 } as const;

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { isToday, parseISO } from 'date-fns'
-import { BadgeCheckIcon, BellIcon, BellOffIcon, CheckCheckIcon, FilePenLineIcon, ListChecksIcon, Trash2Icon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react'
+import { BadgeCheckIcon, BellIcon, BellOffIcon, CheckCheckIcon, FilePenLineIcon, ListChecksIcon, MessageSquareIcon, Trash2Icon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import {
   useDeleteAllNotifications,
@@ -23,6 +23,7 @@ const kindIcon: Record<NotificationKind, LucideIcon> = {
   ApprovalDecided: BadgeCheckIcon,
   RequirementChanged: FilePenLineIcon,
   SpaceAccess: UsersIcon,
+  PageComment: MessageSquareIcon,
 }
 
 type Filter = 'all' | 'unread'

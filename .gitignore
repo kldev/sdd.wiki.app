@@ -280,8 +280,12 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
-# ...but not the Backups screen of the front (on Windows git ignores case, so Backup*/ matched it)
+# ...but not the backups feature of the code (on Windows git ignores case, so Backup*/ matched those folders)
 !web/src/features/backups/
+!src/SddWiki.Domain/Backups/
+!src/SddWiki.Api/Features/Backups/
+!tests/SddWiki.Domain.Tests/Backups/
+!web/src/api/endpoints/backups/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

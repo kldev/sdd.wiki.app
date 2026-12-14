@@ -1,4 +1,4 @@
-import type { Backup, Session, Space, User } from './types'
+import type { Session, Space, User } from './types'
 
 /** "Today" of the design data - screenshots always show the same day. */
 export const TODAY = '2026-12-14'
@@ -78,31 +78,4 @@ export const sessions: Session[] = [
   { id: 3, userId: 1, device: 'Safari on iPhone', ip: '203.0.113.90', lastSeen: '2026-12-11T21:04' },
 ]
 
-const gb = 1024 ** 3
-const mb = 1024 ** 2
 
-export const backups: Backup[] = [
-  { id: '2026-12-14T02-00', startedAt: '2026-12-14T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 312, size: 1.42 * gb, files: 2418, spaces: 4 },
-  { id: '2026-12-13T02-00', startedAt: '2026-12-13T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 305, size: 1.41 * gb, files: 2404, spaces: 4 },
-  { id: '2026-12-12T02-00', startedAt: '2026-12-12T02:00', trigger: 'Scheduled', status: 'Failed', duration: 48, size: 0, files: 0, spaces: 0, error: 'AccessDenied: s3:PutObject on acme-wiki-backups/sdd-wiki/2026-12-12T02-00/content.tar.zst. The access key was rotated; the new key was saved on 12 Dec 09:30.' },
-  { id: '2026-12-11T14-35', startedAt: '2026-12-11T14:35', trigger: 'Manual', status: 'Succeeded', duration: 298, size: 1.39 * gb, files: 2390, spaces: 4 },
-  { id: '2026-12-11T02-00', startedAt: '2026-12-11T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 301, size: 1.39 * gb, files: 2388, spaces: 4 },
-  { id: '2026-12-10T02-00', startedAt: '2026-12-10T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 296, size: 1.37 * gb, files: 2361, spaces: 4 },
-  { id: '2026-12-03T10-10', startedAt: '2026-12-03T10:10', trigger: 'Before restore', status: 'Succeeded', duration: 287, size: 1.33 * gb, files: 2302, spaces: 4 },
-  { id: '2026-12-01T02-00', startedAt: '2026-12-01T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 280, size: 1.31 * gb, files: 2290, spaces: 4, monthly: true },
-  { id: '2026-11-01T02-00', startedAt: '2026-11-01T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 251, size: 1.12 * gb, files: 2011, spaces: 3, monthly: true },
-  { id: '2026-10-01T02-00', startedAt: '2026-10-01T02:00', trigger: 'Scheduled', status: 'Succeeded', duration: 236, size: 980 * mb, files: 1840, spaces: 3, monthly: true },
-]
-
-export const backupSettings = {
-  endpoint: 'https://s3.eu-central-1.amazonaws.com',
-  region: 'eu-central-1',
-  bucket: 'acme-wiki-backups',
-  prefix: 'sdd-wiki/',
-  accessKeyId: 'AKIAEXAMPLE7Q2',
-  pathStyle: false,
-  schedule: '02:00',
-  keepDaily: 30,
-  keepMonthly: 12,
-  encrypt: true,
-}

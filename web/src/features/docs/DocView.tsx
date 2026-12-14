@@ -10,6 +10,7 @@ import { bytes, dateTime } from '@/lib/format'
 import { headingsOf, parseFrontMatter } from '@/lib/markdown'
 import { canDeleteIn, canEditIn, type DocsSpace } from './access'
 import { Breadcrumb } from './Breadcrumb'
+import { PageComments } from './comments/PageComments'
 import { joinPath } from './route'
 
 export type PageAction = 'edit' | 'history' | 'move' | 'delete'
@@ -76,8 +77,8 @@ export function DocView({ page, space, onOpen, onAction }: { page: PageDetail; s
                 </>
               )}
               {canDeleteIn(space) && (
-                <Button variant="ghost" size="sm" aria-label="Delete page" title="Delete page" onClick={() => onAction('delete')}>
-                  <Trash2Icon />
+                <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" title="Delete the page (asks first)" onClick={() => onAction('delete')}>
+                  <Trash2Icon /> Delete
                 </Button>
               )}
             </div>
@@ -101,6 +102,7 @@ export function DocView({ page, space, onOpen, onAction }: { page: PageDetail; s
           {page.summary && <p className="text-lg text-pretty text-foreground/80">{page.summary}</p>}
         </div>
         <div className="rounded-lg border bg-card px-6 py-5 sm:px-8">{body ? <Markdown source={body} /> : <p className="text-sm text-muted-foreground">The page is empty.</p>}</div>
+        <PageComments key={page.id} pageId={page.id} space={space.key} readOnly={!!space.archivedAt} />
       </article>
       <aside className="space-y-4 text-sm xl:sticky xl:top-20 xl:self-start">
         {toc.length > 0 && (

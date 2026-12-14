@@ -58,6 +58,12 @@ services:
       DataProtection__KeysPath: /var/lib/sddwiki/keys
       # shortest password a person may choose (4-72); 6 suits a wiki inside the office network
       Passwords__MinLength: ${PASSWORD_MIN_LENGTH:-6}
+      # prefill of the Backups screen: the s3 service below (development only; production sets its own target on the screen)
+      Backups__Defaults__Endpoint: http://s3:9000
+      Backups__Defaults__Bucket: sddwiki-backups
+      Backups__Defaults__AccessKeyId: ${S3_ACCESS_KEY:-sddwiki}
+      Backups__Defaults__SecretAccessKey: ${S3_SECRET_KEY:-sddwiki-dev-secret}
+      Backups__Defaults__PathStyle: "true"
     volumes:
       - app-keys:/var/lib/sddwiki/keys
     ports:
@@ -67,6 +73,23 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  # S3 storage for backups in development (RustFS); console at http://localhost:9101
+  # the app reaches it as http://s3:9000, the Api run by dotnet run as http://127.0.0.1:9100
+  s3:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-sddwiki}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-sddwiki-dev-secret}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_VOLUMES: /data
+    volumes:
+      - s3-data:/data
+    ports:
+      - "127.0.0.1:${S3_PORT:-9100}:9000"
+      - "127.0.0.1:${S3_CONSOLE_PORT:-9101}:9001"
     restart: unless-stopped
 
   # a local OIDC provider to try external sign-in: docker compose --profile oidc up -d keycloak
@@ -85,3 +108,4 @@ services:
 volumes:
   db-data:
   app-keys:
+  s3-data:
