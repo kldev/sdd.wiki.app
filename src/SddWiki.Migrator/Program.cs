@@ -10,9 +10,20 @@ using SddWiki.Persistence.Accounts;
 
 // Installation step: `dotnet SddWiki.Migrator.dll` applies the pending EF migrations, creates the owner account on the
 // first run (settings Owner:Login, Owner:FullName, Owner:Email) and exits. Exit code 0 lets docker compose start the app
-// (depends_on: service_completed_successfully). `--reset-owner-password` gives the owner a new temporary password.
+// (depends_on: service_completed_successfully). `--reset-owner-password` gives the owner a new temporary password;
+// `--seed` (Development only) adds the development accounts with the password wiki123 before the owner step.
 var reset = args.Contains(OwnerCommand.ResetOption);
-var builder = Host.CreateApplicationBuilder(args.Where(a => a != OwnerCommand.ResetOption).ToArray());
+var seed = args.Contains(SeedCommand.Option);
+
+// settings from the program's own folder (appsettings*.json are copied there), so `dotnet run --project ...` from the
+// repository root reads them too - not only from src/SddWiki.Migrator or /app/migrator in the image
+var builder = Host.CreateApplicationBuilder(
+    new HostApplicationBuilderSettings
+    {
+        Args = args.Where(a => a != OwnerCommand.ResetOption && a != SeedCommand.Option).ToArray(),
+        ContentRootPath = AppContext.BaseDirectory,
+    }
+);
 var connectionString = builder.Configuration.GetConnectionString(PersistenceSetup.ConnectionStringName)
     ?? throw new InvalidOperationException(
         $"Missing connection string ConnectionStrings:{PersistenceSetup.ConnectionStringName} (env ConnectionStrings__{PersistenceSetup.ConnectionStringName})."
@@ -36,6 +47,9 @@ else
     log.Applied();
 }
 
+if (seed && await SeedCommand.RunAsync(db, builder.Environment, log, CancellationToken.None) is var seeded and not 0)
+    return seeded;
+
 var owner = builder.Configuration.GetSection(OwnerSettings.Section).Get<OwnerSettings>() ?? new OwnerSettings();
 var policy = new PasswordPolicy(builder.Configuration.GetValue(PasswordPolicy.MinLengthSetting, PasswordPolicy.DefaultMinLength));
 return await OwnerCommand.RunAsync(db, owner, policy, reset, log, CancellationToken.None);
@@ -56,4 +70,10 @@ internal static partial class MigratorLog
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Owner account refused: {Code} - {Detail}")]
     public static partial void OwnerRefused(this ILogger logger, string code, string detail);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "--seed refused in environment {Environment}: development accounts only (DOTNET_ENVIRONMENT=Development)."
+    )]
+    public static partial void SeedRefused(this ILogger logger, string environment);
 }

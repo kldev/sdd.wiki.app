@@ -12,7 +12,7 @@ internal sealed class DesignTimeWikiDbContextFactory : IDesignTimeDbContextFacto
     public WikiDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("SDDWIKI_DESIGN_DB")
-            ?? "Host=127.0.0.1;Port=5433;Database=sddwiki;Username=sddwiki;Password=sddwiki-local";
+            ?? "Host=127.0.0.1;Port=5433;Database=sddwiki;Username=infra;Password=infra";
         var options = new DbContextOptionsBuilder<WikiDbContext>();
         options.UseWikiDatabase(connectionString);
         return new WikiDbContext(options.Options);

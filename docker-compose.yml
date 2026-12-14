@@ -8,8 +8,8 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: sddwiki
-      POSTGRES_USER: sddwiki
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sddwiki-local}
+      POSTGRES_USER: ${POSTGRES_USER:-infra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infra}
     ports:
       # only on this machine; 5433 so it does not clash with a PostgreSQL already on 5432
       - "127.0.0.1:${DB_PORT:-5433}:5432"
@@ -17,7 +17,7 @@ services:
       # PostgreSQL 18 keeps data under /var/lib/postgresql/<major>/docker, so the volume goes one level up
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sddwiki -d sddwiki"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d sddwiki"]
       start_period: 30s
       start_interval: 1s
       interval: 10s
@@ -30,7 +30,7 @@ services:
     working_dir: /app/migrator
     entrypoint: ["dotnet", "SddWiki.Migrator.dll"]
     environment:
-      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=${POSTGRES_USER:-infra};Password=${POSTGRES_PASSWORD:-infra}
       # the first account, created once on an empty database; its temporary password is printed by this container
       Owner__Login: ${OWNER_LOGIN:-owner}
       Owner__FullName: ${OWNER_FULL_NAME:-Wiki Owner}
@@ -50,7 +50,7 @@ services:
     build: .
     image: sddwiki:local
     environment:
-      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=sddwiki;Password=${POSTGRES_PASSWORD:-sddwiki-local}
+      ConnectionStrings__Wiki: Host=db;Port=5432;Database=sddwiki;Username=${POSTGRES_USER:-infra};Password=${POSTGRES_PASSWORD:-infra}
       # keys that encrypt the sign-in cookie: kept on a volume, so a restart does not sign everybody out
       DataProtection__KeysPath: /var/lib/sddwiki/keys
       # shortest password a person may choose (4-72); 6 suits a wiki inside the office network

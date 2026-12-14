@@ -21,7 +21,7 @@ cd web && corepack enable && yarn install
 ```
 
 `.env` is optional for development. Copy `.env-sample` to `.env` only to change the ports or the database password;
-if you change `POSTGRES_PASSWORD` or `DB_PORT`, change the connection string in
+if you change `POSTGRES_USER`, `POSTGRES_PASSWORD` or `DB_PORT`, change the connection string in
 `src/SddWiki.Api/appsettings.Development.json` and `src/SddWiki.Migrator/appsettings.Development.json` too.
 
 ## Run it
@@ -58,7 +58,7 @@ CORS to set up. The Api alone answers on http://localhost:5180 (it serves the SP
 | http://localhost:5180 | Api |
 | http://localhost:5180/openapi/v1.json | OpenAPI document |
 | http://localhost:5180/health/ready | 200 when the database is migrated, 503 before the Migrator has run |
-| 127.0.0.1:5433 | PostgreSQL, database / user `sddwiki`, password `sddwiki-local` |
+| 127.0.0.1:5433 | PostgreSQL, database `sddwiki`, user `infra`, password `infra` |
 
 ## First sign-in
 
@@ -78,6 +78,31 @@ dotnet run --project src/SddWiki.Migrator -- --reset-owner-password
 ```
 
 The shortest password people may choose is `Passwords:MinLength` (6 by default; `PASSWORD_MIN_LENGTH` in Docker).
+
+## Development accounts (seed)
+
+Ready-made accounts to sign in with, all with the password **`wiki123`** (stored as a bcrypt hash, work factor 12):
+
+```bash
+dotnet run --project src/SddWiki.Migrator -- --seed
+```
+
+| Login | Role | Name |
+|---|---|---|
+| `amorgan` | Owner - only when the database has no owner yet | Alex Morgan |
+| `pnair` | Admin | Priya Nair |
+| `tsilva` | Member | Tomás Silva |
+| `lfischer` | Member | Lena Fischer |
+| `sokafor` | Member | Sam Okafor |
+
+- The accounts are active and do not ask for a new password at the first sign-in.
+- Run it on a fresh database **before** the first plain Migrator run, and `amorgan` becomes the owner (the
+  Migrator then skips creating `owner`, because accounts exist). On a database that already has an owner the other
+  four are added.
+- A login that already exists is left as it is, so `--seed` can run again.
+- It works only in the Development environment (`dotnet run` sets it through `launchSettings.json`); the Docker
+  image refuses it, so a known password never reaches a real installation.
+- The people are fictional (the same as in the design data); `acme-dev.example` is a reserved example domain.
 
 ## Everyday tasks
 
