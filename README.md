@@ -4,6 +4,10 @@ Self-hosted, open-source wiki for specs and docs kept as Markdown files: spaces 
 page, upload and download of `.md` files and folders, spec-driven development (requirements, design, tasks) and
 nightly backups to S3. **Work in progress** - this is the skeleton.
 
+[![A spec in SDD Wiki: requirements with acceptance criteria, phases, progress and tasks](docs/screens/17-spec-requirements.png)](docs/screens.md)
+
+**Screenshots of every screen: [docs/screens.md](docs/screens.md)** - taken by the end-to-end tests on the real app with the demo content.
+
 ## Run it (Docker)
 
 ```bash
@@ -52,11 +56,14 @@ Full guide - prerequisites, first sign-in, everyday tasks, troubleshooting: [Dev
 
 ```bash
 ./manage.sh               # or .\manage.ps1 - menu: Docker, Api, front, migrations, seeds, status, tests
+```
+
 ```bash
 scripts/dev.sh            # or .\scripts\dev.ps1 - database in Docker, Migrator, then the Api on http://localhost:5180
 cd web && yarn dev        # front on http://localhost:5173, /api goes to the Api
 dotnet test               # domain tests and API tests on PostgreSQL in Testcontainers (needs Docker)
 dotnet csharpier format . # formatting, run by hand
+cd web && yarn e2e:all    # end-to-end tests on a clean app in Docker (:8090), screenshots to docs/screens
 ```
 
 New migration: `dotnet ef migrations add <Name> --project src/SddWiki.Persistence --output-dir Migrations`.
@@ -73,7 +80,7 @@ New migration: `dotnet ef migrations add <Name> --project src/SddWiki.Persistenc
 | `tests` | domain and API tests |
 | `scripts` | install, dev and the manage menu, each as `.sh` and `.ps1` |
 | `deploy` | Helm chart and `deploy.sh`: build, push to your registry, deploy to the production cluster ([deploy/README.md](deploy/README.md)) |
-| `docs` | how parts of the system work: [search](docs/search.md), [audit log](docs/audit.md), [backups](docs/backups.md) |
+| `docs` | how parts of the system work: [search](docs/search.md), [audit log](docs/audit.md), [backups](docs/backups.md); [screenshots](docs/screens.md) |
 
 Line endings are fixed in `.gitattributes`: LF everywhere, CRLF only for `.ps1`, `.cmd` and `.bat`.
 
