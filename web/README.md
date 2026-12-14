@@ -7,7 +7,7 @@ design, tasks), upload and download of `.md` files and whole folders, nightly ba
 This folder is the clickable design only - all data is fictional and nothing is saved. The real project will
 start in its own repo from the backend (.NET, the React front served from `wwwroot`).
 
-Screenshots: [`../docs/sdd-wiki-screens/`](../docs/sdd-wiki-screens/).
+Screenshots: [`../docs/screens.md`](../docs/screens.md), taken by the end-to-end tests.
 
 ## Run it
 
@@ -15,7 +15,7 @@ Screenshots: [`../docs/sdd-wiki-screens/`](../docs/sdd-wiki-screens/).
 corepack enable
 yarn install
 yarn dev        # http://localhost:5173
-yarn e2e        # walks every screen and saves the screenshots (uses the installed Chrome)
+yarn e2e:all    # end-to-end tests on a clean app in Docker (:8090), screenshots to ../docs/screens
 ```
 
 Any login and password signs in. Design behaviour on the sign-in screen:

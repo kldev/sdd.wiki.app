@@ -1,21 +1,26 @@
 import { defineConfig } from '@playwright/test'
 
 /**
- * Design screenshots: starts Vite on :5183 and walks the screens, saving PNGs to docs/screens.
+ * End-to-end tests of the front against the real app (API + SPA + PostgreSQL + S3) with the demo content.
+ * `yarn e2e:stack` starts a separate docker compose project (sddwiki-e2e, app on :8090) from a clean database, so the
+ * tests never touch the development data; `yarn e2e` walks the screens and saves numbered screenshots to docs/screens.
  * Uses the installed Chrome (channel "chrome"), so Playwright downloads no browser.
  */
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
+  fullyParallel: false,
   retries: 0,
-  reporter: 'list',
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list'], ['html', { open: 'never', outputFolder: './playwright-report' }]],
   outputDir: './test-results',
-  webServer: { command: 'yarn dev --port 5183 --strictPort', url: 'http://localhost:5183', reuseExistingServer: true },
   use: {
-    baseURL: 'http://localhost:5183',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8090',
     channel: 'chrome',
     viewport: { width: 1600, height: 960 },
     locale: 'en-GB',
     timezoneId: 'Europe/Warsaw',
+    trace: 'retain-on-failure',
   },
 })

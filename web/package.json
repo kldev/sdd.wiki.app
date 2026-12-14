@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "e2e": "playwright test",
-    "api:gen": "orval"
+    "api:gen": "orval",
+    "e2e:stack": "bash e2e/stack.sh",
+    "e2e:down": "bash e2e/stack.sh down",
+    "e2e:all": "bash e2e/stack.sh && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
