@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -22,11 +24,18 @@ public static class EnableUser
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
             (await db.ActorAndTargetAsync(command.ActorId, command.UserId, cancellationToken)).Then(pair =>
-                UserAdministration.CheckManages(pair.Actor, pair.Target).Then(_ => pair.Target.Enable())
+                UserAdministration
+                    .CheckManages(pair.Actor, pair.Target)
+                    .Then(_ => pair.Target.Enable())
+                    .Map(done =>
+                    {
+                        audit.Record(command.ActorId, AuditKind.Account, $"user {pair.Target.Login}", "enabled");
+                        return done;
+                    })
             );
     }
 }

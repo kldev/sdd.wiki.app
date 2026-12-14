@@ -1,8 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -39,7 +41,7 @@ public static class DecideLinkRequest
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, requestId, link), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -52,7 +54,15 @@ public static class DecideLinkRequest
             var now = clock.GetUtcNow();
             if (command.Link && account.ExternalIdentities.Any(i => i.Issuer == request.Issuer))
                 return Fail.Conflict(new Problem("link.already_linked", null, "The account already has an identity from this provider."));
-            return command.Link ? request.Link(admin, account, now) : request.Reject(admin, account, now);
+            var decided = command.Link ? request.Link(admin, account, now) : request.Reject(admin, account, now);
+            if (!decided.IsFailure)
+                audit.Record(
+                    command.AdminId,
+                    AuditKind.Account,
+                    $"user {account.Login}",
+                    command.Link ? $"sign-in with {request.Issuer} linked" : $"link to {request.Issuer} rejected"
+                );
+            return decided;
         }
     }
 }

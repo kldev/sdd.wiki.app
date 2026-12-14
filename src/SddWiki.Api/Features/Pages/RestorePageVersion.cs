@@ -1,8 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -27,7 +29,7 @@ public static class RestorePageVersion
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, pageId, number), ct)).ToOk();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<SavePage.Response>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<SavePage.Response>>
     {
         public async ValueTask<Result<SavePage.Response>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -47,6 +49,12 @@ public static class RestorePageVersion
             db.PageVersions.Add(version);
             if (!(await db.SaveVersionAsync(baseVersion, cancellationToken)).TryGet(out _, out failure))
                 return failure;
+            audit.Record(
+                command.AuthorId,
+                AuditKind.Edit,
+                $"{found.Space.Key.ToLowerInvariant()}/{found.Page.Path}",
+                $"v{command.Number} restored as v{version.Number}"
+            );
             return new SavePage.Response(version.Number, true);
         }
     }

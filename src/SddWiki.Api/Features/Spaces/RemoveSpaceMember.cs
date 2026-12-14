@@ -1,8 +1,11 @@
 using Mediator;
+using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -28,7 +31,7 @@ public static class RemoveSpaceMember
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -38,6 +41,8 @@ public static class RemoveSpaceMember
             var removed = access.Space.RemoveMember(command.UserId);
             if (removed.TryGet(out _, out _))
             {
+                var login = await db.Users.Where(u => u.Id == command.UserId).Select(u => u.Login).SingleOrDefaultAsync(cancellationToken);
+                audit.Record(command.ActorId, AuditKind.Permission, $"space {access.Space.Key}: user {login}", "removed from the space");
                 var name = access.Space.Name;
                 await db.NotifyAsync(
                     [command.UserId],

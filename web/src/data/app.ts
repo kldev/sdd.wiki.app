@@ -1,4 +1,4 @@
-import type { AuditEntry, Backup, Session, Space, User } from './types'
+import type { Backup, Session, Space, User } from './types'
 
 /** "Today" of the design data - screenshots always show the same day. */
 export const TODAY = '2026-12-14'
@@ -76,24 +76,6 @@ export const sessions: Session[] = [
   { id: 1, userId: 1, device: 'Chrome on Windows', ip: '198.51.100.7', lastSeen: '2026-12-14T10:00', current: true },
   { id: 2, userId: 1, device: 'Firefox on Ubuntu', ip: '198.51.100.7', lastSeen: '2026-12-13T18:22' },
   { id: 3, userId: 1, device: 'Safari on iPhone', ip: '203.0.113.90', lastSeen: '2026-12-11T21:04' },
-]
-
-export const audit: AuditEntry[] = [
-  { id: 30, at: '2026-12-14T09:58', userId: 1, kind: 'download', what: 'Downloaded folder ord/specs/SPEC-07-courier-route as .zip (3 files)', ip: '198.51.100.7' },
-  { id: 29, at: '2026-12-14T09:41', userId: 2, kind: 'sign-in', what: 'Signed in', ip: '192.0.2.41' },
-  { id: 28, at: '2026-12-14T09:12', userId: 2, kind: 'edit', what: 'Saved ord/specs/SPEC-08-customer-notifications/requirements.md (v1)', ip: '192.0.2.41' },
-  { id: 27, at: '2026-12-14T08:02', userId: 1, kind: 'sign-in', what: 'Signed in', ip: '198.51.100.7' },
-  { id: 26, at: '2026-12-14T07:58', login: 'mchen', kind: 'sign-in-failed', what: 'Wrong password (5th) - account locked', ip: '203.0.113.24' },
-  { id: 25, at: '2026-12-14T07:57', login: 'mchen', kind: 'sign-in-failed', what: 'Wrong password (4th)', ip: '203.0.113.24' },
-  { id: 24, at: '2026-12-14T07:55', userId: 4, kind: 'sign-in', what: 'Signed in', ip: '192.0.2.18' },
-  { id: 23, at: '2026-12-14T02:06', kind: 'backup', what: 'Scheduled backup succeeded (1.4 GB, 2 418 files)', ip: 'server' },
-  { id: 22, at: '2026-12-13T17:20', userId: 3, kind: 'edit', what: 'Saved hb/spring/boot-4-migration.md (v7)', ip: '192.0.2.33' },
-  { id: 21, at: '2026-12-12T15:40', userId: 1, kind: 'user', what: 'Created account iduarte with a temporary password', ip: '198.51.100.7' },
-  { id: 20, at: '2026-12-12T02:01', kind: 'backup', what: 'Scheduled backup failed: AccessDenied on PutObject', ip: 'server' },
-  { id: 19, at: '2026-12-11T13:05', userId: 8, kind: 'sign-in', what: 'Signed in', ip: '203.0.113.150' },
-  { id: 18, at: '2026-12-10T16:20', userId: 5, kind: 'upload', what: 'Uploaded folder notes/ to ord (14 files, 2 replaced)', ip: '192.0.2.52' },
-  { id: 17, at: '2026-12-10T11:00', userId: 2, kind: 'permission', what: 'Added Grace Hill to Orders mobile as Reader', ip: '192.0.2.41' },
-  { id: 16, at: '2026-12-03T10:12', userId: 2, kind: 'restore', what: 'Restored space plt from backup 2026-12-02T02-00', ip: '192.0.2.41' },
 ]
 
 const gb = 1024 ** 3

@@ -1,9 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Account;
@@ -32,7 +34,7 @@ public static class ChangePassword
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, me.SessionId, request?.CurrentPassword, request?.NewPassword), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock)
+    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock, AuditLog audit)
         : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
@@ -51,6 +53,7 @@ public static class ChangePassword
                 .ToListAsync(cancellationToken);
             foreach (var session in others)
                 session.End(now);
+            audit.Record(user.Id, AuditKind.Account, $"user {user.Login}", $"changed own password, {others.Count} other session(s) ended");
             return Done.Value;
         }
     }

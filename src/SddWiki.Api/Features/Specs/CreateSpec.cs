@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
 using SddWiki.Persistence;
@@ -34,7 +36,7 @@ public static class CreateSpec
             : ProblemResult.From(failure);
     }
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<SpecSaved>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<SpecSaved>>
     {
         public async ValueTask<Result<SpecSaved>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -54,6 +56,7 @@ public static class CreateSpec
             if (!created.TryGet(out var spec, out failure))
                 return failure;
             db.Specs.Add(spec);
+            audit.Record(command.ActorId, AuditKind.Spec, $"spec {access.Space.Key}/{spec.Key}", $"created \"{spec.Title}\"");
             return new SpecSaved(spec.Key, null, spec.Revision);
         }
     }

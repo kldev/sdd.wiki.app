@@ -224,6 +224,12 @@ public static class ApiEndpoints
     }
 
     /// <summary>Instance settings for an admin or the owner.</summary>
+    public static class Audit
+    {
+        public const string List = Prefix + "/audit";
+        public const string Export = List + "/export";
+    }
+
     public static class Settings
     {
         public const string SignIn = Prefix + "/settings/sign-in";

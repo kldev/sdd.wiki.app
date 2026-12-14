@@ -28,6 +28,7 @@ public static class SecurityServices
             );
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<CurrentUser>();
+            builder.Services.AddScoped<Features.Audit.AuditLog>();
 
             // the cookie is encrypted with these keys: they must outlive a restart, or every session ends with it
             var keysPath = builder.Configuration["DataProtection:KeysPath"];

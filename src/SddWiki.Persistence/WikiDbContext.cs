@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
@@ -19,6 +20,7 @@ public sealed class WikiDbContext(DbContextOptions<WikiDbContext> options) : DbC
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<PersonalAccessToken> PersonalAccessTokens => Set<PersonalAccessToken>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
     public DbSet<OidcSettings> OidcSettings => Set<OidcSettings>();
     public DbSet<AccountLinkRequest> AccountLinkRequests => Set<AccountLinkRequest>();

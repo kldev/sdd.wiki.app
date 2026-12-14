@@ -1,10 +1,12 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -33,7 +35,7 @@ public static class SetSpaceMember
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, userId, request.Role), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -56,6 +58,12 @@ public static class SetSpaceMember
             var set = found.Space.SetMember(person.Id, command.Role, command.ActorId, now);
             if (set.TryGet(out _, out _) && before != command.Role)
             {
+                audit.Record(
+                    command.ActorId,
+                    AuditKind.Permission,
+                    $"space {found.Space.Key}: user {person.Login}",
+                    isMember ? $"role {before} → {command.Role}" : $"added as {command.Role}"
+                );
                 var (name, role) = (found.Space.Name, command.Role);
                 await db.NotifyAsync(
                     [person.Id],

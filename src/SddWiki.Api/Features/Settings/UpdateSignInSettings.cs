@@ -1,9 +1,12 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
+using SddWiki.Api.Security;
 using SddWiki.Api.Security.Oidc;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Settings;
@@ -48,7 +51,8 @@ public static class UpdateSignInSettings
         return TypedResults.Ok(SignInSettings.From(saved, http));
     }
 
-    public sealed class Handler(WikiDbContext db, OidcSecretProtector secrets, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, OidcSecretProtector secrets, TimeProvider clock, CurrentUser current, AuditLog audit)
+        : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -71,7 +75,21 @@ public static class UpdateSignInSettings
                 request.AllowedDomains,
                 request.AutoProvision
             );
-            return settings.Update(input, secret, now);
+            // never the secret itself: only whether a new one was given
+            return settings
+                .Update(input, secret, now)
+                .Map(done =>
+                {
+                    audit.Record(
+                        current.UserId,
+                        AuditKind.Settings,
+                        "sign-in with a provider (OIDC)",
+                        $"{(request.Enabled ? "enabled" : "disabled")}, {request.Authority}, "
+                            + $"auto-provision {(request.AutoProvision ? "on" : "off")}"
+                            + (secret is null ? "" : ", new client secret")
+                    );
+                    return done;
+                });
         }
     }
 }

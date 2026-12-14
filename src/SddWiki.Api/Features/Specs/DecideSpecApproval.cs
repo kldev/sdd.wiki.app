@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Notifications;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Notifications;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
@@ -34,7 +36,7 @@ public static class DecideSpecApproval
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, specKey, approvalId, request.Decision, request.Comment), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -51,6 +53,14 @@ public static class DecideSpecApproval
             {
                 var (spec, phase) = (access.Spec, Notify.PhaseName(approval.Phase));
                 var approved = command.Decision == ApprovalDecision.Approve;
+                audit.Record(
+                    command.ActorId,
+                    AuditKind.Spec,
+                    $"spec {access.Space.Key}/{spec.Key}",
+                    approved
+                        ? $"{phase} (version {approval.SpecVersion}) approved"
+                        : $"{phase} (version {approval.SpecVersion}) rejected: {approval.Comment}"
+                );
                 await db.NotifyAsync(
                     [approval.RequestedById],
                     command.ActorId,

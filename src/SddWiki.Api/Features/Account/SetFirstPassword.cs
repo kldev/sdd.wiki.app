@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Account;
@@ -39,7 +41,7 @@ public static class SetFirstPassword
         return TypedResults.NoContent();
     }
 
-    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock)
+    public sealed class Handler(WikiDbContext db, PasswordPolicy policy, IPasswordHasher hasher, TimeProvider clock, AuditLog audit)
         : ICommandHandler<Command, Result<SessionTicket>>
     {
         public async ValueTask<Result<SessionTicket>> Handle(Command command, CancellationToken cancellationToken)
@@ -50,6 +52,11 @@ public static class SetFirstPassword
                 return Fail.NotFound(new Problem("account.not_found", null, "The account no longer exists."));
 
             return user.SetFirstPassword(command.NewPassword, policy, hasher, clock.GetUtcNow())
+                .Map(_ =>
+                {
+                    audit.Record(user.Id, AuditKind.Account, $"user {user.Login}", "set own password at the first sign-in");
+                    return Done.Value;
+                })
                 .Map(_ => new SessionTicket(user.Id, session.Id, session.Persistent, session.ExpiresAt, MustChangePassword: false));
         }
     }

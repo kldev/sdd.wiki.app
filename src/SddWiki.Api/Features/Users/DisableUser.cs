@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -25,7 +27,7 @@ public static class DisableUser
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -36,6 +38,7 @@ public static class DisableUser
                 return disabled;
 
             await db.EndSessionsAsync(pair.Target.Id, clock.GetUtcNow(), cancellationToken);
+            audit.Record(command.ActorId, AuditKind.Account, $"user {pair.Target.Login}", "disabled, sessions ended");
             return Done.Value;
         }
     }

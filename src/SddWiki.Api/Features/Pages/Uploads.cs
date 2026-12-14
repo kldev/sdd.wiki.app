@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -141,7 +143,7 @@ public static class Uploads
         }
     }
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<List<UploadedItem>>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<List<UploadedItem>>>
     {
         public async ValueTask<Result<List<UploadedItem>>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -207,6 +209,14 @@ public static class Uploads
             // a page saved by someone else meanwhile makes the whole upload a conflict: upload again to see the new plan
             if (!(await db.SaveVersionAsync(0, cancellationToken)).TryGet(out _, out failure))
                 return failure;
+            var count = (UploadOutcome outcome) => results.Count(r => r.Outcome == outcome);
+            audit.Record(
+                command.AuthorId,
+                AuditKind.Upload,
+                $"{space.Key.ToLowerInvariant()}/{command.Folder}".TrimEnd('/') + "/",
+                $"{results.Count} file(s): {count(UploadOutcome.Created)} new, {count(UploadOutcome.Replaced)} replaced, "
+                    + $"{count(UploadOutcome.Unchanged)} unchanged, {count(UploadOutcome.Skipped)} skipped, {count(UploadOutcome.Rejected)} rejected"
+            );
             return results;
         }
 

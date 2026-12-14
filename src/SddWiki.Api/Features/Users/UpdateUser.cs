@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -30,13 +32,18 @@ public static class UpdateUser
         return result.TryGet(out _, out var failure) ? TypedResults.Ok((await db.UserItemAsync(userId, ct))!) : ProblemResult.From(failure);
     }
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
             (await db.ActorAndTargetAsync(command.ActorId, command.UserId, cancellationToken)).Then(pair =>
                 UserAdministration
                     .CheckManages(pair.Actor, pair.Target)
                     .Then(_ => pair.Target.UpdateDetails(command.FullName, command.Email))
+                    .Map(done =>
+                    {
+                        audit.Record(command.ActorId, AuditKind.Account, $"user {pair.Target.Login}", "name or e-mail changed");
+                        return done;
+                    })
             );
     }
 }

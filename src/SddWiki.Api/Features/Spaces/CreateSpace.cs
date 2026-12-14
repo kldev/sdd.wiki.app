@@ -1,8 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -40,7 +42,7 @@ public static class CreateSpace
         return TypedResults.Created(ApiEndpoints.Spaces.Of(key), await db.SpaceDetailAsync(space!, SpaceRole.Admin, ct));
     }
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<string>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<string>>
     {
         public async ValueTask<Result<string>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -59,6 +61,12 @@ public static class CreateSpace
                 return Fail.Conflict(new Problem("space.key_taken", "/key", $"The key {space.Key} is already used."));
 
             db.Spaces.Add(space);
+            audit.Record(
+                command.CreatorId,
+                AuditKind.Space,
+                $"space {space.Key}",
+                $"created \"{space.Name}\", visible to {space.Visibility}"
+            );
             await db.SaveChangesAsync(cancellationToken);
             return space.Key;
         }

@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -26,7 +28,7 @@ public static class ChangeSpecOwner
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, specKey, request), ct)).ToOk();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<SpecSaved>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<SpecSaved>>
     {
         public async ValueTask<Result<SpecSaved>> Handle(Command command, CancellationToken cancellationToken) =>
             await db.ChangeSpecAsync(
@@ -45,9 +47,15 @@ public static class ChangeSpecOwner
                     );
                     if (!person.TryGet(out var owner, out var failure))
                         return failure;
-                    return await access
-                        .Spec.ChangeOwner(access.Edit(command.Edit.Revision, clock.GetUtcNow()), owner.Id, owner.FullName)
-                        .Touched(_ => "");
+                    var changed = access.Spec.ChangeOwner(access.Edit(command.Edit.Revision, clock.GetUtcNow()), owner.Id, owner.FullName);
+                    if (!changed.IsFailure)
+                        audit.Record(
+                            command.ActorId,
+                            AuditKind.Spec,
+                            $"spec {access.Space.Key}/{access.Spec.Key}",
+                            $"owner is now {owner.Login}"
+                        );
+                    return await changed.Touched(_ => "");
                 },
                 cancellationToken
             );

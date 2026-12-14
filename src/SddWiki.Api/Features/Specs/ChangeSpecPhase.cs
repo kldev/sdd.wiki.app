@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Specs;
 using SddWiki.Persistence;
 
@@ -29,7 +31,7 @@ public static class ChangeSpecPhase
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, specKey, request), ct)).ToOk();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<SpecSaved>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<SpecSaved>>
     {
         public async ValueTask<Result<SpecSaved>> Handle(Command command, CancellationToken cancellationToken) =>
             await db.ChangeSpecAsync(
@@ -38,7 +40,18 @@ public static class ChangeSpecPhase
                 command.ActorId,
                 SpecRight.Manage,
                 access =>
-                    access.Spec.ChangePhase(access.Edit(command.Change.Revision, clock.GetUtcNow()), command.Change.Phase).Touched(_ => ""),
+                {
+                    var before = access.Spec.Phase;
+                    var changed = access.Spec.ChangePhase(access.Edit(command.Change.Revision, clock.GetUtcNow()), command.Change.Phase);
+                    if (!changed.IsFailure)
+                        audit.Record(
+                            command.ActorId,
+                            AuditKind.Spec,
+                            $"spec {access.Space.Key}/{access.Spec.Key}",
+                            $"phase {before} → {access.Spec.Phase}"
+                        );
+                    return changed.Touched(_ => "");
+                },
                 cancellationToken
             );
     }

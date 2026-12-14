@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -37,7 +39,7 @@ public static class CreatePage
             : ProblemResult.From(failure);
     }
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Guid>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Guid>>
     {
         public async ValueTask<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -56,6 +58,7 @@ public static class CreatePage
             db.Pages.Add(pair.Page);
             db.PageVersions.Add(pair.Version);
             await db.DropFoldersAboveAsync(found.Space.Id, pair.Page.Path, cancellationToken);
+            audit.Record(command.AuthorId, AuditKind.Edit, $"{found.Space.Key.ToLowerInvariant()}/{pair.Page.Path}", "created v1");
             return pair.Page.Id;
         }
     }

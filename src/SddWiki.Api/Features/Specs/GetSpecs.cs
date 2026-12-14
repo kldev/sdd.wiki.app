@@ -4,9 +4,11 @@ using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Pages;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Domain.Specs;
 using SddWiki.Persistence;
@@ -169,12 +171,20 @@ public static class ExportSpec
         CurrentUser current,
         WikiDbContext db,
         TimeProvider clock,
+        AuditLog audit,
         CancellationToken ct
     )
     {
         var found = await ExportAsync(db, spaceKey, specKey, current.UserId, clock, ct);
         if (!found.TryGet(out var export, out var failure))
             return ProblemResult.From(failure);
+        await audit.RecordNowAsync(
+            current.UserId,
+            AuditKind.Download,
+            $"spec {spaceKey.ToUpperInvariant()}/{specKey.ToUpperInvariant()}",
+            "exported as .zip",
+            ct
+        );
         using var buffer = new MemoryStream();
         await using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
             foreach (var name in SpecExport.FileNames)
@@ -193,6 +203,7 @@ public static class ExportSpec
         CurrentUser current,
         WikiDbContext db,
         TimeProvider clock,
+        AuditLog audit,
         CancellationToken ct
     )
     {
@@ -203,6 +214,13 @@ public static class ExportSpec
             return ProblemResult.From(
                 Fail.NotFound(new Problem("spec.export_file_not_found", null, "The files are requirements.md, design.md and tasks.md."))
             );
+        await audit.RecordNowAsync(
+            current.UserId,
+            AuditKind.Download,
+            $"spec {spaceKey.ToUpperInvariant()}/{specKey.ToUpperInvariant()}",
+            $"exported {file.ToLowerInvariant()}",
+            ct
+        );
         return TypedResults.File(Encoding.UTF8.GetBytes(text), "text/markdown; charset=utf-8", $"{export.Name}-{file.ToLowerInvariant()}");
     }
 

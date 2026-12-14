@@ -1,9 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Account;
@@ -79,7 +81,8 @@ public static class AccessTokens
     private static Item ItemOf(PersonalAccessToken t, DateTimeOffset now) =>
         new(t.Id, t.Name, t.Hint, t.CreatedAt, t.ExpiresAt, t.LastUsedAt, t.IsActive(now));
 
-    public sealed class CreateHandler(WikiDbContext db, TimeProvider clock) : ICommandHandler<CreateCommand, Result<Created>>
+    public sealed class CreateHandler(WikiDbContext db, TimeProvider clock, AuditLog audit)
+        : ICommandHandler<CreateCommand, Result<Created>>
     {
         public ValueTask<Result<Created>> Handle(CreateCommand command, CancellationToken cancellationToken)
         {
@@ -88,11 +91,18 @@ public static class AccessTokens
             if (!created.TryGet(out var pair, out var failure))
                 return ValueTask.FromResult<Result<Created>>(failure);
             db.PersonalAccessTokens.Add(pair.Token);
+            audit.Record(
+                command.UserId,
+                AuditKind.Account,
+                $"access token \"{pair.Token.Name}\"",
+                $"created for agents (MCP), {pair.Token.Hint}…, "
+                    + (pair.Token.ExpiresAt is { } expires ? $"expires {expires:yyyy-MM-dd}" : "no expiry")
+            );
             return ValueTask.FromResult<Result<Created>>(new Created(ItemOf(pair.Token, now), pair.Secret));
         }
     }
 
-    public sealed class RevokeHandler(WikiDbContext db, TimeProvider clock) : ICommandHandler<RevokeCommand, Result<Done>>
+    public sealed class RevokeHandler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<RevokeCommand, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(RevokeCommand command, CancellationToken cancellationToken)
         {
@@ -104,6 +114,7 @@ public static class AccessTokens
             if (token is null)
                 return Fail.NotFound(new Problem("token.not_found", null, "There is no such token."));
             token.Revoke(clock.GetUtcNow());
+            audit.Record(command.UserId, AuditKind.Account, $"access token \"{token.Name}\"", "revoked");
             return Done.Value;
         }
     }

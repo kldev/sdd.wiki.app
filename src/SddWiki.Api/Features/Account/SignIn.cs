@@ -1,9 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Account;
@@ -71,7 +73,8 @@ public static class SignIn
         }
     }
 
-    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock) : ICommandHandler<Command, Result<Outcome>>
+    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock, AuditLog audit)
+        : ICommandHandler<Command, Result<Outcome>>
     {
         public async ValueTask<Result<Outcome>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -81,18 +84,35 @@ public static class SignIn
             if (user is null)
             {
                 hasher.Verify(password, null); // same time as a wrong password: the answer does not tell the login exists
+                audit.Record(null, AuditKind.SignInFailed, "password sign-in", "unknown login", AuditResult.Refused, login);
                 return new Outcome(new WrongPassword(), null, null);
             }
 
             var now = clock.GetUtcNow();
+            var wasLocked = user.Status == UserStatus.Locked;
             var check = user.SignIn(password, hasher, now);
             if (check is not (SignedIn or PasswordChangeRequired))
+            {
+                audit.Record(user.Id, AuditKind.SignInFailed, "password sign-in", Reason(check), AuditResult.Refused, login);
+                if (!wasLocked && user.Status == UserStatus.Locked)
+                    audit.Record(user.Id, AuditKind.AccountLocked, $"user {user.Login}", "too many wrong passwords");
                 return new Outcome(check, null, null);
+            }
+            audit.Record(user.Id, AuditKind.SignIn, "password sign-in", command.KeepSignedIn ? "kept signed in" : null);
 
             var session = Session.Start(user.Id, SignInMethod.Password, command.KeepSignedIn, command.Device, command.IpAddress, now);
             db.Sessions.Add(session);
             var ticket = new SessionTicket(user.Id, session.Id, session.Persistent, session.ExpiresAt, user.MustChangePassword);
             return new Outcome(check, user.ToProfile(), ticket);
         }
+
+        private static string Reason(SignInCheck check) =>
+            check switch
+            {
+                AccountLocked => "account locked",
+                AccountDisabled => "account disabled",
+                TemporaryPasswordExpired => "temporary password expired",
+                _ => "wrong password",
+            };
     }
 }

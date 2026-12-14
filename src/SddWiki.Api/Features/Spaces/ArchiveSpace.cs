@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -39,7 +41,7 @@ public static class ArchiveSpace
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, archive), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -48,7 +50,17 @@ public static class ArchiveSpace
                 return SpaceAccess.NotFound(command.SpaceKey);
             return SpaceAccess
                 .RequireArchiveManager(space, me)
-                .Then(_ => command.Archive ? space.Archive(clock.GetUtcNow()) : space.Restore());
+                .Then(_ => command.Archive ? space.Archive(clock.GetUtcNow()) : space.Restore())
+                .Map(done =>
+                {
+                    audit.Record(
+                        command.ActorId,
+                        AuditKind.Space,
+                        $"space {space.Key}",
+                        command.Archive ? "archived (read-only)" : "restored from the archive"
+                    );
+                    return done;
+                });
         }
     }
 }

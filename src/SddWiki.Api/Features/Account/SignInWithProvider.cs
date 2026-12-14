@@ -1,8 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Account;
@@ -20,9 +22,25 @@ public static class SignInWithProvider
 
     private const int MaxLoginTries = 50;
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Outcome>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Outcome>>
     {
         public async ValueTask<Result<Outcome>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var decided = await DecideAsync(command, cancellationToken);
+            if (decided.TryGet(out var outcome, out _))
+            {
+                var target = $"sign-in with {HostOf(command.Login.Issuer)}";
+                if (outcome.Ticket is { } ticket)
+                    audit.Record(ticket.UserId, AuditKind.SignIn, target);
+                else
+                    audit.Record(null, AuditKind.SignInFailed, target, outcome.Refusal?.Detail, AuditResult.Refused, command.Login.Email);
+            }
+            return decided;
+        }
+
+        private static string HostOf(string issuer) => Uri.TryCreate(issuer, UriKind.Absolute, out var uri) ? uri.Host : issuer;
+
+        private async Task<Result<Outcome>> DecideAsync(Command command, CancellationToken cancellationToken)
         {
             var login = command.Login;
             var now = clock.GetUtcNow();

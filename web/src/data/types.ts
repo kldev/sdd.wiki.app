@@ -30,19 +30,6 @@ export interface Space {
   archived?: boolean
 }
 
-export type AuditKind = 'sign-in' | 'sign-in-failed' | 'edit' | 'upload' | 'download' | 'permission' | 'user' | 'backup' | 'restore'
-
-export interface AuditEntry {
-  id: number
-  at: string
-  userId?: number
-  /** Login typed on the sign-in page when the attempt failed. */
-  login?: string
-  kind: AuditKind
-  what: string
-  ip: string
-}
-
 export type BackupStatus = 'Succeeded' | 'Failed' | 'Running'
 
 export interface Backup {

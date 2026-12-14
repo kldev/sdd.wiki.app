@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -30,7 +32,8 @@ public static class ResetUserPassword
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId), ct)).ToOk();
 
-    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock) : ICommandHandler<Command, Result<Response>>
+    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock, AuditLog audit)
+        : ICommandHandler<Command, Result<Response>>
     {
         public async ValueTask<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -45,6 +48,12 @@ public static class ResetUserPassword
                 return failure;
 
             await db.EndSessionsAsync(pair.Target.Id, now, cancellationToken);
+            audit.Record(
+                command.ActorId,
+                AuditKind.Account,
+                $"user {pair.Target.Login}",
+                "password reset to a temporary one, sessions ended"
+            );
             return new Response(temporaryPassword);
         }
     }

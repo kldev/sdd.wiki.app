@@ -1,7 +1,9 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -25,11 +27,26 @@ public static class UpdateSpace
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, spaceKey, request), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
             (await db.SpaceWithRoleAsync(command.SpaceKey, command.ActorId, SpaceRole.Admin, cancellationToken)).Then(access =>
-                access.Space.Update(command.Space.Name, command.Space.Description, command.Space.Visibility)
-            );
+            {
+                var before = access.Space.Visibility;
+                return access
+                    .Space.Update(command.Space.Name, command.Space.Description, command.Space.Visibility)
+                    .Map(done =>
+                    {
+                        audit.Record(
+                            command.ActorId,
+                            before == access.Space.Visibility ? AuditKind.Space : AuditKind.Permission,
+                            $"space {access.Space.Key}",
+                            before == access.Space.Visibility
+                                ? $"name or description changed: \"{access.Space.Name}\""
+                                : $"visible to {before} → {access.Space.Visibility}"
+                        );
+                        return done;
+                    });
+            });
     }
 }

@@ -1,9 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -26,7 +28,7 @@ public static class TransferOwnership
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -41,6 +43,12 @@ public static class TransferOwnership
             await db
                 .Users.Where(u => u.Id == pair.Actor.Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, GlobalRole.Admin), cancellationToken);
+            audit.Record(
+                command.OwnerId,
+                AuditKind.Permission,
+                $"user {pair.Target.Login}",
+                $"ownership handed over by {pair.Actor.Login}, who is now an Admin"
+            );
             return Done.Value;
         }
     }

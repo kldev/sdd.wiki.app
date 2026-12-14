@@ -18,7 +18,7 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214100307_SpecSearch";
+    public override string LastMigrationId => "20261214103339_Audit";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -416,6 +416,74 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("role = 'Owner'");
 
                 b.ToTable("users", "wiki");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Audit.AuditEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("details");
+
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("ip_address");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Login")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("login");
+
+                b.Property<string>("Result")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("result");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("target");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("Via")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("via");
+
+                b.HasKey("Id")
+                    .HasName("pk_audit_entries");
+
+                b.HasIndex("At")
+                    .HasDatabaseName("ix_audit_entries_at");
+
+                b.HasIndex("Kind", "At")
+                    .HasDatabaseName("ix_audit_entries_kind_at");
+
+                b.HasIndex("UserId", "At")
+                    .HasDatabaseName("ix_audit_entries_user_id_at");
+
+                b.ToTable("audit_entries", "wiki");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>
@@ -1318,6 +1386,15 @@ partial class WikiDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_sessions_user_id");
+            });
+
+        modelBuilder.Entity("SddWiki.Domain.Audit.AuditEntry", b =>
+            {
+                b.HasOne("SddWiki.Domain.Accounts.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_audit_entries_user_id");
             });
 
         modelBuilder.Entity("SddWiki.Domain.Content.Folder", b =>

@@ -1,8 +1,10 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
 
@@ -27,7 +29,7 @@ public static class DeleteSpace
         CancellationToken ct
     ) => (await sender.Send(new Command(spaceKey, me.UserId), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -42,6 +44,7 @@ public static class DeleteSpace
 
             // deleted pages and their versions go with it (cascade)
             db.Spaces.Remove(space);
+            audit.Record(command.ActorId, AuditKind.Space, $"space {space.Key}", $"deleted \"{space.Name}\" (it was empty)");
             return Done.Value;
         }
     }

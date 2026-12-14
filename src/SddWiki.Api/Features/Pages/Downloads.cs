@@ -3,9 +3,11 @@ using System.IO.Compression;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -29,12 +31,20 @@ public static class Downloads
         Guid pageId,
         CurrentUser me,
         WikiDbContext db,
+        AuditLog audit,
         CancellationToken ct
     )
     {
         var found = await db.PageForAsync(pageId, me.UserId, SpaceRole.Reader, ct);
         if (!found.TryGet(out var access, out var failure))
             return ProblemResult.From(failure);
+        await audit.RecordNowAsync(
+            me.UserId,
+            AuditKind.Download,
+            $"{access.Space.Key.ToLowerInvariant()}/{access.Page.Path}",
+            $"v{access.Page.CurrentVersion} as .md",
+            ct
+        );
         return TypedResults.File(
             Encoding.UTF8.GetBytes(access.Page.Content),
             "text/markdown; charset=utf-8",
@@ -47,6 +57,7 @@ public static class Downloads
         [Description("Folder inside the space; omitted: the whole space.")] string? folder,
         CurrentUser me,
         WikiDbContext db,
+        AuditLog audit,
         CancellationToken ct
     )
     {
@@ -80,6 +91,13 @@ public static class Downloads
         }
         var name =
             path.Length == 0 ? access.Space.Key.ToLowerInvariant() : $"{access.Space.Key.ToLowerInvariant()}-{path.Replace('/', '-')}";
+        await audit.RecordNowAsync(
+            me.UserId,
+            AuditKind.Download,
+            $"{access.Space.Key.ToLowerInvariant()}/{path}".TrimEnd('/') + "/",
+            $"{pages.Count} page(s) as .zip",
+            ct
+        );
         return TypedResults.File(buffer.ToArray(), "application/zip", name + ".zip");
     }
 }

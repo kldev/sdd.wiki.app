@@ -1,8 +1,10 @@
 using Mediator;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -25,11 +27,24 @@ public static class ChangeUserRole
         CancellationToken ct
     ) => (await sender.Send(new Command(me.UserId, userId, request.Role), ct)).ToNoContent();
 
-    public sealed class Handler(WikiDbContext db, TimeProvider clock) : ICommandHandler<Command, Result<Done>>
+    public sealed class Handler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<Command, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(Command command, CancellationToken cancellationToken) =>
             (await db.ActorAndTargetAsync(command.ActorId, command.UserId, cancellationToken)).Then(pair =>
-                UserAdministration.ChangeRole(pair.Actor, pair.Target, command.Role, clock.GetUtcNow())
-            );
+            {
+                var before = pair.Target.Role;
+                return UserAdministration
+                    .ChangeRole(pair.Actor, pair.Target, command.Role, clock.GetUtcNow())
+                    .Map(done =>
+                    {
+                        audit.Record(
+                            command.ActorId,
+                            AuditKind.Permission,
+                            $"user {pair.Target.Login}",
+                            $"instance role {before} → {command.Role}"
+                        );
+                        return done;
+                    });
+            });
     }
 }

@@ -1,8 +1,11 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
+using SddWiki.Api.Security;
 using SddWiki.Domain;
 using SddWiki.Domain.Accounts;
+using SddWiki.Domain.Audit;
 using SddWiki.Persistence;
 
 namespace SddWiki.Api.Features.Users;
@@ -31,7 +34,8 @@ public static class CreateUser
             : ProblemResult.From(failure);
     }
 
-    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock) : ICommandHandler<Command, Result<Response>>
+    public sealed class Handler(WikiDbContext db, IPasswordHasher hasher, TimeProvider clock, CurrentUser current, AuditLog audit)
+        : ICommandHandler<Command, Result<Response>>
     {
         public async ValueTask<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -48,6 +52,7 @@ public static class CreateUser
                 return failure;
 
             db.Users.Add(user);
+            audit.Record(current.UserId, AuditKind.Account, $"user {user.Login}", $"created as {user.Role} with a temporary password");
             await db.SaveChangesAsync(cancellationToken);
             return new Response((await db.UserItemAsync(user.Id, cancellationToken))!, temporaryPassword);
         }

@@ -2,9 +2,11 @@ using System.ComponentModel;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using SddWiki.Api.Common.Http;
+using SddWiki.Api.Features.Audit;
 using SddWiki.Api.Features.Spaces;
 using SddWiki.Api.Security;
 using SddWiki.Domain;
+using SddWiki.Domain.Audit;
 using SddWiki.Domain.Content;
 using SddWiki.Domain.Spaces;
 using SddWiki.Persistence;
@@ -51,7 +53,7 @@ public static class Folders
         CancellationToken ct
     ) => (await sender.Send(new DeleteCommand(me.UserId, spaceKey, path), ct)).ToNoContent();
 
-    public sealed class CreateHandler(WikiDbContext db, TimeProvider clock) : ICommandHandler<CreateCommand, Result<string>>
+    public sealed class CreateHandler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<CreateCommand, Result<string>>
     {
         public async ValueTask<Result<string>> Handle(CreateCommand command, CancellationToken cancellationToken)
         {
@@ -77,11 +79,12 @@ public static class Folders
 
             db.Folders.Add(folder);
             await db.DropFoldersAboveAsync(spaceId, folder.Path + "/x.md", cancellationToken);
+            audit.Record(command.ActorId, AuditKind.Edit, $"{found.Space.Key.ToLowerInvariant()}/{folder.Path}/", "folder created");
             return folder.Path;
         }
     }
 
-    public sealed class DeleteHandler(WikiDbContext db, TimeProvider clock) : ICommandHandler<DeleteCommand, Result<Done>>
+    public sealed class DeleteHandler(WikiDbContext db, TimeProvider clock, AuditLog audit) : ICommandHandler<DeleteCommand, Result<Done>>
     {
         public async ValueTask<Result<Done>> Handle(DeleteCommand command, CancellationToken cancellationToken)
         {
@@ -108,6 +111,12 @@ public static class Folders
             foreach (var page in pages)
                 page.Delete(now);
             db.Folders.RemoveRange(folders);
+            audit.Record(
+                command.ActorId,
+                AuditKind.Edit,
+                $"{found.Space.Key.ToLowerInvariant()}/{path}/",
+                $"folder deleted with {pages.Count} page(s)"
+            );
             return Done.Value;
         }
     }
