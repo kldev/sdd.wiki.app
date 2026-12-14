@@ -109,7 +109,7 @@ dotnet run --project src/SddWiki.Migrator -- --seed
 
 A wiki to click through instead of an empty instance: two spaces, both visible to everyone.
 
-- **IT** ("IT department"): sixteen pages of an internal IT department wiki.
+- **IT** ("IT department"): twenty pages of an internal IT department wiki.
 - **PRJ** ("Projects"): an overview page and three fully written specs for the Specs (SDD) screen, each in another
   phase.
 
@@ -122,8 +122,10 @@ dotnet run --project src/SddWiki.Migrator -- --seed-demo
 - Space roles: `pnair` Admin, `tsilva` and `lfischer` Editors, `sokafor` Reader. In PRJ the owner is an Editor too:
   the person who signs off the specs.
 - IT pages: C# conventions, .NET 10 and 11, Kubernetes basics, Helm charts, requests and limits, pod examples for
-  .NET, Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, and a
-  React + TanStack Start (SSR) starter. They link to each other, have front matter (title, summary, tags) and are
+  .NET, Java, Node.js and a queue worker, PostgreSQL, PgBouncer, row-level security, SQL joins with examples, a
+  React + TanStack Start (SSR) starter and the architecture of an application group (careers site and ATS as two
+  projects, events through an outbox and RabbitMQ, one PostgreSQL server with a database per application) with Mermaid
+  diagrams. They link to each other, have front matter (title, summary, tags) and are
   found by search.
 - PRJ specs (records in the space, not pages - edited on the Specs screen, exported as Markdown):
 

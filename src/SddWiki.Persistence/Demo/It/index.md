@@ -22,6 +22,7 @@ in our Kubernetes clusters. Pages are plain Markdown; anyone in the department c
 | Keep tenants apart in one database | [Row-level security](database/row-level-security.md) |
 | Write joins that return what you expect | [SQL joins with examples](database/sql-joins.md) |
 | Start a new web front end | [React + TanStack Start (SSR)](frontend/tanstack-start-ssr.md) |
+| See how our applications talk to each other | [Application group architecture](architecture/index.md) |
 
 ## How we keep this space useful
 

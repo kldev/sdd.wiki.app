@@ -1,7 +1,9 @@
 /**
  * A small Markdown subset for the wiki and SDD documents: ## and ### headings, paragraphs, - and 1. lists,
- * ~~~ or ``` code fences, > notes, pipe tables, and inline `code`, **bold** and [links](href).
- * No HTML is ever injected - the renderer builds React elements from these blocks.
+ * ~~~ or ``` code fences (```mermaid is drawn as a diagram), > notes, pipe tables, and inline `code`, **bold** and
+ * [links](href).
+ * No HTML is ever injected - the renderer builds React elements from these blocks; the one exception is a Mermaid
+ * diagram, an SVG that Mermaid cleans itself (securityLevel strict).
  */
 export type Block =
   | { kind: 'h2' | 'h3'; text: string; id: string }

@@ -147,6 +147,9 @@ public sealed class DemoSeedTests(ApiFactory api)
     [InlineData("row level security", "database/row-level-security.md")]
     [InlineData("lateral", "database/sql-joins.md")]
     [InlineData("timestamptz", "database/postgresql.md")]
+    [InlineData("outbox", "architecture/events.md")]
+    [InlineData("candidateapplied", "architecture/ats-and-careers.md")]
+    [InlineData("logical replication", "architecture/postgresql-one-server.md")]
     [InlineData("acceptance criteria", "index.md")]
     public async Task Search_finds_the_demo_pages(string typed, string expected)
     {

@@ -3,6 +3,7 @@ import { CopyIcon, InfoIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from 'cn'
 import { parseBlocks } from '@/lib/markdown'
+import { MermaidBlock } from './MermaidBlock'
 
 const inlinePattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g
 
@@ -64,7 +65,7 @@ export function Markdown({ source, className }: { source: string; className?: st
         )
       }
       case 'code':
-        return <CodeBlock key={i} lang={b.lang} code={b.code} />
+        return b.lang === 'mermaid' ? <MermaidBlock key={i} code={b.code} /> : <CodeBlock key={i} lang={b.lang} code={b.code} />
       case 'table':
         return (
           <div key={i} className="overflow-x-auto rounded-md border">

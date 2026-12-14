@@ -5,7 +5,8 @@ namespace SddWiki.Persistence.Demo;
 
 /// <summary>
 /// The wiki of an internal IT department (space IT): C# and .NET, Kubernetes, Helm, requests and limits, pod examples
-/// per runtime, PostgreSQL, PgBouncer, row-level security, SQL joins and a TanStack Start starter. Markdown files in
+/// per runtime, PostgreSQL, PgBouncer, row-level security, SQL joins, a TanStack Start starter and the architecture of an
+/// application group (careers site and ATS, events, one PostgreSQL server) with Mermaid diagrams. Markdown files in
 /// Demo/It, embedded as demo/it/&lt;path&gt;.
 /// </summary>
 public static class ItWiki
@@ -33,6 +34,10 @@ public static class ItWiki
         new("database/row-level-security.md", "tsilva", "Row-level security for tenants"),
         new("database/sql-joins.md", "pnair", "SQL joins with examples"),
         new("frontend/tanstack-start-ssr.md", "pnair", "React + TanStack Start (SSR) starter"),
+        new("architecture/index.md", "pnair", "Application group architecture"),
+        new("architecture/ats-and-careers.md", "tsilva", "Careers site and ATS: two projects, one event"),
+        new("architecture/events.md", "tsilva", "Events between applications: outbox and RabbitMQ"),
+        new("architecture/postgresql-one-server.md", "lfischer", "One PostgreSQL server, separate databases"),
     ];
 
     /// <summary>The page paths the seed writes, for tests and the console.</summary>
