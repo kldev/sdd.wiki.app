@@ -502,3 +502,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 !/web/src/features/backups/
+
+# task prompts for agents (local, not part of the repo)
+.instructions/
